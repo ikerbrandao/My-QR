@@ -1,7 +1,10 @@
-// Onde o QR code vai morar, desenhado em centímetros, para conferir tamanho e cores
-// antes de imprimir. O material é a cor escolhida em "Ver sobre".
+// Onde o QR code vai morar. A arte de cada lugar é desenhada em centímetros e impressa na
+// foto de um produto, para conferir tamanho e cores antes de mandar fazer. O material é a cor
+// escolhida em "Ver sobre".
 import { contrast, hexOf, luminance, rgbOf } from './color.js';
 import { t } from './i18n/index.js';
+import { loadPics, paintScene } from './render/canvas.js';
+import { expose, fadeEdges, fillPaper, printArt, warp } from './render/photo.js';
 import { PAPER } from './render/sheet.js';
 import { svgBody } from './render/svg.js';
 
@@ -11,11 +14,12 @@ const rect = (x, y, w, h, fill, extra = '') => `<rect x="${n(x)}" y="${n(y)}" wi
 const mix = (a, b, k) => hexOf(rgbOf(a).map((v, i) => v * (1 - k) + rgbOf(b)[i] * k));
 const inkOn = (c) => (contrast('#ffffff', c) >= 3 ? '#ffffff' : '#000000');
 
+const FONT = '800 100px Gabarito, system-ui, sans-serif';
 const pen = document.createElement('canvas').getContext('2d');
-const widthOf = (text) => { pen.font = '800 100px Gabarito'; return pen.measureText(text).width / 100; };
+const widthOf = (text) => { pen.font = FONT; return pen.measureText(text).width / 100; };
 
-/** Texto que ocupa a largura dada, em uma ou duas linhas. Devolve { svg, h }. */
-function headline(text, x, y, w, max, fill, rows = 2) {
+/** Texto que ocupa a largura dada, em uma ou duas linhas. Devolve { h, draw(g, x, y, fill) }. */
+function headline(text, w, max, rows = 2, shrink = 0.32) {
   let lines = [text];
   const words = text.split(' ');
   if (rows > 1 && words.length > 1 && widthOf(text) * max > w) {
@@ -23,7 +27,7 @@ function headline(text, x, y, w, max, fill, rows = 2) {
     lines = cuts.sort((a, b) => Math.max(...a.map(widthOf)) - Math.max(...b.map(widthOf)))[0];
   }
   const widest = Math.max(...lines.map(widthOf), 0.1);
-  const least = max * 0.32;
+  const least = max * shrink;
   let size = Math.min(max, w / widest);
   if (size < least) {
     size = least;
@@ -31,83 +35,182 @@ function headline(text, x, y, w, max, fill, rows = 2) {
   }
   return {
     h: size * (0.74 + (lines.length - 1) * 0.98),
-    svg: lines.map((l, i) => `<text x="${n(x)}" y="${n(y + size * (0.74 + i * 0.98))}" font-size="${n(size)}" font-weight="800" letter-spacing="-.01em" fill="${fill}">${esc(l)}</text>`).join(''),
+    draw(g, x, y, fill) {
+      g.save();
+      g.translate(x, y);
+      g.scale(size / 100, size / 100);
+      g.font = FONT;
+      g.fillStyle = fill;
+      lines.forEach((l, i) => g.fillText(l, 0, 74 + i * 98));
+      g.restore();
+    },
   };
 }
 
-/** Encaixa o QR numa caixa e devolve { svg, w }, com a largura que ele ficou. */
-function fit(scene, x, y, w, h, { left = false } = {}) {
+/** Uma linha de apoio, como o endereço: antes de ficar ilegível, corta. */
+const line = (text, w, max) => headline(text, w, max, 1, 0.5);
+
+/** Encaixa o QR numa caixa de w × h. Devolve { w, h, draw(g, x, y) }. */
+function fit(scene, w, h) {
   const k = Math.min(w / scene.w, h / scene.h);
-  const [qw, qh] = [scene.w * k, scene.h * k];
-  return { w: qw, svg: `<g transform="translate(${n(left ? x : x + (w - qw) / 2)} ${n(y + (h - qh) / 2)}) scale(${n(k)})">${svgBody(scene)}</g>` };
+  return {
+    w: scene.w * k, h: scene.h * k,
+    draw(g, x, y, pics) { g.save(); g.translate(x, y); g.scale(k, k); paintScene(g, scene, pics); g.restore(); },
+  };
 }
+
+const block = (g, x, y, w, h, fill) => { g.fillStyle = fill; g.fillRect(x, y, w, h); };
 
 function poster({ scene, paper, accent, big, small }) {
   const [W, H] = [29.7, 42];
-  const on = inkOn(accent);
-  const title = headline(big, 2.4, 2.8, W - 4.8, 6, on);
-  const top = Math.max(11, title.h + 5.4);
-  const qr = fit(scene, 2.4, top + 2, W - 4.8, H - top - (small ? 6 : 4), { left: Boolean(small) });
-  const foot = small ? headline(small, 2.4, H - 3, W - 4.8, 1.5, inkOn(paper), 1).svg : '';
-  const tape = (x, y, r) => rect(-2.1, -0.75, 4.2, 1.5, '#ffe53b', `opacity=".88" transform="translate(${x} ${y}) rotate(${r})"`);
+  const title = headline(big, W - 5.2, 6);
+  const top = Math.max(11, title.h + 5.6);
+  const foot = small && line(small, W - 5.2, 1.5);
+  const room = H - top - (small ? 8.4 : 5);
+  const qr = fit(scene, W - 5.2, room);
   return {
-    box: [-14, -3, W + 28, H + 6], qr: qr.w,
-    svg: rect(0.5, 0.6, W, H, '#000', 'opacity=".16"') + rect(0, 0, W, H, paper) + rect(0, 0, W, top, accent) + title.svg + qr.svg + foot
-      + tape(0.6, 0.6, -42) + tape(W - 0.6, 0.6, 40) + tape(0.6, H - 0.6, 43) + tape(W - 0.6, H - 0.6, -39),
+    qr: qr.w,
+    frente(g, pics) {
+      block(g, 0, 0, W, top, accent);
+      title.draw(g, 2.6, 3, inkOn(accent));
+      qr.draw(g, small ? 2.6 : (W - qr.w) / 2, top + 2.3 + (room - qr.h) / 2, pics);
+      if (foot) foot.draw(g, 2.6, H - 5.2, inkOn(paper)); // acima da fita
+    },
   };
 }
 
 function card({ scene, paper, accent, big, small }) {
   const [W, H] = [9, 5];
-  const ink = inkOn(paper);
-  const qr = fit(scene, W - 4.3, 0.6, 3.8, H - 1.2);
-  const room = W - qr.w - 1.9;
-  const sheet = (fill) => rect(0.08, 0.1, W, H, '#000', 'opacity=".18" rx=".12"') + rect(0, 0, W, H, fill, 'rx=".12"');
-  const back = headline(small || big, 0.7, 0.75, W - 1.4, 0.95, inkOn(accent));
-  const name = headline(big, 0.6, 0.62, room, 0.85, ink);
-  const line = small ? headline(small, 0.6, H - 0.88, room, 0.36, ink, 1).svg : '';
+  const qr = fit(scene, 3.9, H - 1.1);
+  const room = W - qr.w - 1.75;
+  const wide = W - 1.3;
+  const back = headline(small && widthOf(small) * 0.5 < wide ? small : big, wide, 0.95, 1);
+  const name = headline(big, room, 0.85);
+  const foot = small && line(small, room, 0.36);
   return {
-    box: [-2.2, -3, 14.6, 10.6], qr: qr.w,
-    svg: `<g transform="translate(1.8 -1.9) rotate(7)">${sheet(accent)}${back.svg}</g>`
-      + `<g transform="rotate(-3)translate(-.2 1.3)">${sheet(paper)}${qr.svg}${name.svg}${line}</g>`,
+    qr: qr.w,
+    verso(g) {
+      block(g, 0, 0, W, H, accent);
+      back.draw(g, 0.65, 0.6, inkOn(accent));
+    },
+    frente(g, pics) {
+      name.draw(g, 0.6, 0.6, inkOn(paper));
+      if (foot) foot.draw(g, 0.6, H - 0.6 - foot.h, inkOn(paper));
+      qr.draw(g, W - 0.55 - qr.w, (H - qr.h) / 2, pics);
+    },
   };
 }
 
-function pouch({ scene, paper, accent, big, small }) {
-  const [W, H] = [15, 22];
-  const shape = `M.3 0H${W - 0.3}L${W} 3.2C${W + 0.25} 9 ${W + 0.3} 15 ${W - 0.1} ${H - 0.7}Q${W / 2} ${H + 0.9} .1 ${H - 0.7}C-.3 15 -.25 9 0 3.2Z`;
-  const title = headline(big, 1.5, 4.7, W - 3, 2, inkOn(accent));
-  const band = title.h + 1.9;
-  const top = 3.75 + band;
-  const qr = fit(scene, 1.5, top + 0.9, W - 3, H - top - 5.2);
-  const foot = small ? headline(small, 1.5, H - 3.75, W - 3, 0.75, inkOn(paper), 1).svg : '';
-  const ridges = [0.55, 0.95, 1.35, 1.75].map((y) => `<path d="M.35 ${y}H${W - 0.35}" stroke="#000" stroke-width=".07" opacity=".28"/>`).join('');
-  const shade = `<defs><linearGradient id="pouch"><stop stop-opacity=".3"/><stop offset=".09" stop-opacity=".04"/><stop offset=".2" stop-color="#fff" stop-opacity=".16"/><stop offset=".32" stop-opacity="0"/><stop offset=".9" stop-opacity=".03"/><stop offset="1" stop-opacity=".28"/></linearGradient><clipPath id="pouch-cut"><path d="${shape}"/></clipPath></defs>`;
+function pouch({ scene, paper, accent, back, big, small }) {
+  const [W, w, pad] = [15, 10.8, 0.8];
+  const title = headline(big, w - pad * 2, 1.9);
+  const band = title.h + pad * 1.9;
+  const foot = small && line(small, w - pad * 2, 0.72);
+  const rest = pad + (foot ? pad * 1.75 + foot.h : pad);
+  const qr = fit(scene, w - pad * 2, 15.4 - band - rest);
+  const h = band + qr.h + rest;
+  const [x, y] = [(W - w) / 2, 4.3 + (15.4 - h) / 2];
   return {
-    box: [-9, -1.6, W + 18, H + 3.6], qr: qr.w,
-    svg: `${shade}<ellipse cx="${W / 2}" cy="${H - 0.2}" rx="${W / 2 + 0.5}" ry=".95" opacity=".2"/><path d="${shape}" fill="${paper}"/>`
-      + `<g clip-path="url(#pouch-cut)">${rect(-1, 3.75, W + 2, band, accent)}</g>${title.svg}${qr.svg}${foot}`
-      + `<path d="${shape}" fill="url(#pouch)"/>${ridges}<path d="M.2 2.55H${W - 0.2}" stroke="#000" stroke-width=".12" opacity=".35"/>`
-      + `<path d="M.4 ${H - 2.9}Q${W / 2} ${H + 0.1} ${W - 0.4} ${H - 2.9}" fill="none" stroke="#000" stroke-width=".07" opacity=".22"/>`,
+    qr: qr.w,
+    // Um rótulo adesivo. Com fundo transparente só a faixa é colada e o resto vai no papel.
+    frente(g, pics, k) {
+      const tall = back ? h : band;
+      g.save();
+      Object.assign(g, { shadowColor: 'rgb(0 0 0 / .45)', shadowBlur: 0.12 * k, shadowOffsetX: 0.03 * k, shadowOffsetY: 0.05 * k });
+      g.beginPath();
+      g.roundRect(x, y, w, tall, 0.35);
+      g.fillStyle = back || accent;
+      g.fill();
+      g.restore();
+      g.save();
+      g.clip();
+      block(g, x, y, w, band, accent);
+      g.restore();
+      title.draw(g, x + pad, y + pad * 0.95, inkOn(accent));
+      qr.draw(g, x + (w - qr.w) / 2, y + band + pad, pics);
+      if (foot) foot.draw(g, x + pad, y + h - pad - foot.h, inkOn(back || paper));
+    },
   };
 }
 
-/** `paper` é o material de cada lugar quando a pessoa não escolheu outro. */
+/** `paper` é o material de cada lugar quando a pessoa não escolheu outro; `faces`, em cm. */
 export const PLACES = {
-  cartaz: { label: 'Cartaz', where: 'Num cartaz A3', paper: '#ffffff', draw: poster },
-  cartao: { label: 'Cartão', where: 'Num cartão de visita', paper: '#ffffff', draw: card },
-  embalagem: { label: 'Embalagem', where: 'Numa embalagem', paper: '#c9a77c', draw: pouch },
+  cartaz: { label: 'Cartaz', where: 'Num cartaz A3', paper: '#ffffff', lay: poster, faces: { frente: [29.7, 42] } },
+  cartao: { label: 'Cartão', where: 'Num cartão de visita', paper: '#ffffff', lay: card, faces: { verso: [9, 5], frente: [9, 5] } },
+  embalagem: { label: 'Embalagem', where: 'Numa embalagem', paper: '#c9a77c', lay: pouch, faces: { frente: [15, 22] } },
 };
 
+const grab = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return r; };
+const shots = new Map();
+/** A foto e a malha de um lugar. Fica na memória, para funcionar mesmo com o terminal fechado. */
+export function loadPhoto(id) {
+  if (!shots.has(id)) {
+    const image = async (what) => createImageBitmap(await (await grab(`/photos/${id}-${what}.jpg`)).blob());
+    const all = Promise.all([grab(`/photos/${id}.json`).then((r) => r.json()), image('sombra'), image('luz')]);
+    all.catch(() => shots.delete(id));
+    shots.set(id, all);
+  }
+  return shots.get(id);
+}
+
+const board = (w, h) => {
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) });
+  return c.getContext('2d', { willReadFrequently: true });
+};
+let last = {}; // o que não muda enquanto a pessoa mexe no estilo
+
+function stage(id, [grid, shadow, light], width) {
+  if (last.id === id && last.width === width) return last;
+  const height = Math.round((width * grid.h) / grid.w);
+  const pixels = (img) => { const g = board(width, height); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, width, height); return g.getImageData(0, 0, width, height).data; };
+  const names = Object.keys(PLACES[id].faces);
+  const { maps, rim } = warp(names.map((f) => grid.faces[f]), width, height);
+  const arts = names.map((f) => {
+    const [cw, ch] = PLACES[id].faces[f];
+    const span = Math.max(...[grid.faces[f][0], grid.faces[f].at(-1)].map((r) => Math.hypot((r.at(-1)[0] - r[0][0]) * width, (r.at(-1)[1] - r[0][1]) * height)));
+    const k = (span * 1.4) / cw;
+    return { k, cw, ch, g: board(cw * k, ch * k) };
+  });
+  last = { id, width, height, names, maps, rim, arts, film: expose(pixels(shadow), pixels(light)), out: new ImageData(width, height), paper: '' };
+  return last;
+}
+
+let turn = 0;
 /**
- * scene: o QR; big e small: as duas linhas de texto; accent: a cor principal do QR.
- * Devolve { svg, cm }, com a largura do QR naquele lugar.
+ * scene: o QR; big e small: as duas linhas de texto; accent: a cor principal do QR; back: o
+ * fundo do QR, ou null. Devolve { cm, print(canvas, width) }: a largura do QR naquele lugar e
+ * a função que põe tudo na foto, com `width` pixels.
  */
-export function drawPlace(id, { scene, paper, accent, big, small }) {
+export function drawPlace(id, { scene, paper, accent, back, big, small }) {
   // Uma cor quase igual à do material sumiria: puxa para o preto.
   const tone = contrast(accent, paper) < 1.5 ? mix(accent, luminance(paper) < 0.2 ? '#ffffff' : '#000000', 0.55) : accent;
-  const { box, svg, qr } = PLACES[id].draw({ scene, paper, accent: tone, big, small });
-  return { cm: qr, svg: `<svg viewBox="${box.join(' ')}" role="img" aria-label="${esc(t(PLACES[id].where))}">${svg}</svg>` };
+  const plan = PLACES[id].lay({ scene, paper, accent: tone, back, big, small });
+  return {
+    cm: plan.qr,
+    async print(canvas, width) {
+      const mine = ++turn;
+      const [photo, pics] = await Promise.all([loadPhoto(id), loadPics(scene), document.fonts.load(FONT)]);
+      // Uma foto por quadro: quem arrasta um controle só espera a última.
+      await new Promise(requestAnimationFrame);
+      if (mine !== turn) return;
+      const s = stage(id, photo, width);
+      if (s.paper !== paper) {
+        fillPaper(s.out.data, s.film, rgbOf(paper));
+        fadeEdges(s.out.data, s.width, s.height);
+        s.paper = paper;
+      }
+      fillPaper(s.out.data, s.film, rgbOf(paper), s.rim);
+      s.arts.forEach(({ g, k, cw, ch }, i) => {
+        g.setTransform(k, 0, 0, k, 0, 0);
+        block(g, 0, 0, cw + 1, ch + 1, paper);
+        plan[s.names[i]](g, pics, k);
+        printArt(s.out.data, s.film, s.maps[i], g.getImageData(0, 0, g.canvas.width, g.canvas.height));
+      });
+      if (canvas.width !== s.width || canvas.height !== s.height) Object.assign(canvas, { width: s.width, height: s.height });
+      canvas.getContext('2d').putImageData(s.out, 0, 0);
+      canvas.setAttribute('aria-label', t(PLACES[id].where));
+    },
+  };
 }
 
 /** A primeira folha A4, com as marcas de corte. */

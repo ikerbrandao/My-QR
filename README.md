@@ -36,7 +36,7 @@ Você precisa do [Node.js](https://nodejs.org) 18 ou mais novo. No Windows, no m
 npm install -g https://github.com/ikerbrandao/My-QR/releases/latest/download/myqr.tgz
 ```
 
-Depois digite `myqr`. É só isso: são 1,1 MB, sem outras dependências.
+Depois digite `myqr`. É só isso: são 1,5 MB, sem outras dependências.
 
 <details>
 <summary>Atualizar, desinstalar e usar a versão em desenvolvimento</summary>
@@ -116,9 +116,9 @@ O teste não substitui o celular. Antes de imprimir em quantidade, escaneie uma 
 
 ## Veja antes de imprimir
 
-<img src="assets/uso.png" alt="Os QR codes num cartaz preso com fita, em dois cartões de visita, numa embalagem de papel kraft e numa folha A4 com doze adesivos numerados por mesa" width="100%">
+<img src="assets/uso.jpg" alt="Três QR codes impressos: num cartaz preso na parede com fita, num cartão de visita apoiado numa pilha e no rótulo de uma embalagem de papel kraft" width="100%">
 
-Embaixo da prévia, escolha **Cartaz**, **Cartão** ou **Embalagem** para ver o seu QR no lugar. A tela diz com que largura ele fica, de que distância dá para ler, e avisa quando ficaria pequeno demais.
+Embaixo da prévia, escolha **Cartaz**, **Cartão** ou **Embalagem** e o seu QR aparece impresso no produto, com a curva e a luz do papel. A foto muda junto enquanto você edita. A tela diz com que largura ele fica, de que distância dá para ler, e avisa quando ficaria pequeno demais.
 
 **Folha A4** enche a página de adesivos iguais, ou põe um de cada item da lista, com marcas para cortar.
 
@@ -242,6 +242,6 @@ Se o My QR livrou você de mais uma assinatura, uma estrela ajuda outras pessoas
 
 ## Obrigado
 
-Ao [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) e ao [zxing-wasm](https://github.com/Sec-ant/zxing-wasm), que fazem o teste de leitura, ao [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), ao [opentype.js](https://github.com/opentypejs/opentype.js), aos ícones [Phosphor](https://phosphoricons.com) e à fonte [Gabarito](https://fonts.google.com/specimen/Gabarito). As licenças estão em [THIRD_PARTY.md](THIRD_PARTY.md).
+Ao [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) e ao [zxing-wasm](https://github.com/Sec-ant/zxing-wasm), que fazem o teste de leitura, ao [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), ao [opentype.js](https://github.com/opentypejs/opentype.js), aos ícones [Phosphor](https://phosphoricons.com) e à fonte [Gabarito](https://fonts.google.com/specimen/Gabarito). As licenças estão em [THIRD_PARTY.md](THIRD_PARTY.md). As fotos dos produtos são cenas 3D feitas no [Blender](https://www.blender.org).
 
-O My QR é distribuído sob a [licença MIT](LICENSE). QR Code é marca registrada da DENSO WAVE INCORPORATED.
+O My QR é um projeto de [IkerBrandao](https://github.com/ikerbrandao), distribuído sob a [licença MIT](LICENSE). QR Code é marca registrada da DENSO WAVE INCORPORATED.

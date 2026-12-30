@@ -3,6 +3,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pickLang } from '../web/js/i18n/index.js';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 const MAX_BODY = 24 * 1024 * 1024;
@@ -27,13 +28,21 @@ async function readData() {
   }
 }
 
+/** A página sai no idioma escolhido no editor ou, na falta dele, no do navegador. */
+async function readPage(file, accept = '') {
+  const saved = await readData().then((d) => JSON.parse(d).lang).catch(() => null);
+  const lang = pickLang([saved, ...accept.split(',').map((s) => s.trim())]);
+  return (await fs.readFile(file, 'utf8')).replace('<html lang="pt">', `<html lang="${lang}">`);
+}
+
 let writing = Promise.resolve();
 /** Grava num arquivo ao lado e troca, para uma queda no meio não corromper os estilos. */
 function writeData(text) {
   writing = writing.catch(() => {}).then(async () => {
-    await fs.mkdir(dataDir(), { recursive: true });
+    // Pode haver chave Pix e senha de Wi-Fi aqui: só o dono da conta lê.
+    await fs.mkdir(dataDir(), { recursive: true, mode: 0o700 });
     const tmp = `${dataFile()}.${process.pid}.tmp`;
-    await fs.writeFile(tmp, text);
+    await fs.writeFile(tmp, text, { mode: 0o600 });
     await fs.rename(tmp, dataFile());
   });
   return writing;
@@ -55,7 +64,9 @@ function readBody(req) {
   });
 }
 
-export function createServer({ version = '0' } = {}) {
+/** `news` cuida do aviso de versão nova: { check, hush }. */
+export function createServer({ version = '0', news = null } = {}) {
+  let parcel = ''; // o arquivo passado no comando, até a página buscar
   const server = http.createServer(async (req, res) => {
     const send = (status, type, body) => {
       res.writeHead(status, {
@@ -87,12 +98,25 @@ export function createServer({ version = '0' } = {}) {
         }
         return json(405, { erro: 'método não permitido' });
       }
+      if (pathname === '/api/arquivo') {
+        if (req.method === 'PUT') {
+          parcel = await readBody(req);
+          return json(200, { ok: true });
+        }
+        const text = parcel;
+        if (req.method === 'GET') parcel = '';
+        return send(200, 'text/plain; charset=utf-8', text);
+      }
+      if (pathname === '/api/novidade') {
+        if (req.method === 'PUT') await news?.hush();
+        return json(200, (req.method === 'GET' && await news?.check()) || {});
+      }
       if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { erro: 'método não permitido' });
 
       const file = path.join(WEB, decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
       const type = TYPES[path.extname(file)];
       if (!file.startsWith(WEB + path.sep) || !type) return send(404, 'text/plain; charset=utf-8', 'Não encontrado');
-      return send(200, type, await fs.readFile(file));
+      return send(200, type, await (path.extname(file) === '.html' ? readPage(file, req.headers['accept-language']) : fs.readFile(file)));
     } catch (e) {
       if (res.headersSent || res.destroyed) return res.destroy();
       if (e.code === 'ENOENT' || e.code === 'EISDIR') return send(404, 'text/plain; charset=utf-8', 'Não encontrado');

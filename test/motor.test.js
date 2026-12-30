@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { contrast, darkenTo, hexOfHsv, hsvOf, palette, toHex } from '../web/js/color.js';
-import { fileName, readLink } from '../web/js/link.js';
+import { readLink, slug } from '../web/js/link.js';
 import { BODY } from '../web/js/qr/body.js';
 import { buildMatrix } from '../web/js/qr/matrix.js';
 import { drawLoops, outline } from '../web/js/qr/path.js';
 import { buildScene } from '../web/js/qr/scene.js';
-import { toPDF } from '../web/js/render/pdf.js';
+import { toPDF, toSheetPDF } from '../web/js/render/pdf.js';
+import { PAPER, STICKERS, sheets } from '../web/js/render/sheet.js';
 import { toSVG } from '../web/js/render/svg.js';
 import { DEFAULT_LOGO, MODELS, fillStyle } from '../web/js/style.js';
 import { font, rasterize, read, scan } from './helpers.js';
@@ -71,7 +72,7 @@ test('interpreta o link colado', () => {
   assert.equal(readLink('').error, undefined);
   assert.match(readLink('https://qr.codes/abc').note, /redirecionador/);
   assert.equal(readLink('https://meuqr.io').note, undefined);
-  assert.equal(fileName('https://www.exemplo.com.br/Promoção-2026?x=1'), 'qr-exemplo-com-br-promocao-2026');
+  assert.equal(slug('exemplo.com.br/Promoção-2026!'), 'exemplo-com-br-promocao-2026');
 });
 
 test('cores: conversão, contraste e paleta', () => {
@@ -95,13 +96,35 @@ test('o PDF tem a tabela de objetos nos lugares certos', async () => {
   const logo = { ...DEFAULT_LOGO, src: 'data:image/png;base64,AA==' };
   const scene = buildScene({ ...style, logo }, LINK, font(style.frame.font));
   const rasterizeLogo = async () => ({ width: 2, height: 2, data: new Uint8ClampedArray(16).fill(200) });
-  const pdf = Buffer.from(await (await toPDF(scene, { rasterize: rasterizeLogo })).arrayBuffer()).toString('latin1');
+  checkPDF(await toPDF(scene, { rasterize: rasterizeLogo }));
+  const { pages } = sheets([scene, { ...scene }, ...Array(80).fill(scene)], 4);
+  const text = await checkPDF(await toSheetPDF(pages, { paper: PAPER, rasterize: rasterizeLogo }));
+  assert.equal(text.match(/\/Type \/Page /g).length, pages.length);
+  assert.equal(text.match(/\/SMask/g).length, 1, 'a logo entra uma vez só');
+});
+
+async function checkPDF(blob) {
+  const pdf = Buffer.from(await blob.arrayBuffer()).toString('latin1');
   const xref = Number(/startxref\n(\d+)/.exec(pdf)[1]);
   assert.equal(pdf.slice(xref, xref + 4), 'xref');
   const offsets = [...pdf.slice(xref).matchAll(/(\d{10}) 00000 n/g)].map((m) => Number(m[1]));
   offsets.forEach((o, i) => assert.ok(pdf.startsWith(`${i + 1} 0 obj`, o)));
   assert.match(pdf, /\/ShadingType 3/);
   assert.match(pdf, /\/SMask/);
+  return pdf;
+}
+
+test('a folha A4 nunca passa da borda nem encavala adesivos', () => {
+  for (const size of STICKERS) {
+    for (const ratio of [0.8, 1, 1.15, 1.5]) {
+      const { pages, w, h, cols, rows } = sheets([{ w: 10, h: 10 * ratio }], size);
+      const { stamps, cuts } = pages[0];
+      assert.equal(stamps.length, cols * rows);
+      for (const { x, y } of stamps) assert.ok(x >= 0.9 && y >= 0.9 && x + w <= PAPER.w - 0.9 && y + h <= PAPER.h - 0.9, `${size} ${ratio}`);
+      if (cols > 1) assert.ok(stamps[1].x - stamps[0].x > w + 0.4);
+      for (const [x1, y1, x2, y2] of cuts) for (const s of stamps) assert.ok(Math.max(x1, x2) <= s.x + 1e-9 || Math.min(x1, x2) >= s.x + w - 1e-9 || Math.max(y1, y2) <= s.y + 1e-9 || Math.min(y1, y2) >= s.y + h - 1e-9);
+    }
+  }
 });
 
 test('todo modelo pronto usa opções que existem', () => {

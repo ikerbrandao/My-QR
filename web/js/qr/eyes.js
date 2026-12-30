@@ -5,6 +5,8 @@ import { diamond, flower, heart, hexagon, plus, star } from './body.js';
 // Os outros dois são espelhos, para uma ponta sempre apontar para fora; `upright`
 // marca os desenhos que têm lado certo e não podem virar de cabeça para baixo.
 
+// Uma borda redonda demais com uma ponta só engana o leitor sobre onde fica o canto, e
+// o erro cresce com o QR. Os raios daqui são os maiores que passam com um Pix completo.
 const ring = (outer, inner) => [...rrect(-3.5, -3.5, 7, 7, outer), ...rrect(-2.5, -2.5, 5, 5, inner)];
 const wobble = (h, pts) => poly(pts.map(([x, y]) => [x * h, y * h]));
 
@@ -13,18 +15,18 @@ export const BORDER = {
   suave: { label: 'Quinas suaves', draw: () => ring(1.1, 0.5) },
   arredondado: { label: 'Arredondado', draw: () => ring(2.2, 1.4) },
   circulo: { label: 'Círculo', draw: () => ring(3.5, 2.5) },
-  gota: { label: 'Ponta para fora', draw: () => ring([0, 2.2, 2.2, 2.2], [0, 1.4, 1.4, 1.4]) },
+  gota: { label: 'Ponta para fora', draw: () => ring([0, 2, 2, 2], 1.7) },
   gotaDentro: { label: 'Ponta para dentro', draw: () => ring([2.2, 2.2, 0, 2.2], [1.4, 1.4, 0, 1.4]) },
-  balao: { label: 'Gota para fora', draw: () => ring([0, 3.5, 3.5, 3.5], [0, 2.5, 2.5, 2.5]) },
-  balaoDentro: { label: 'Gota para dentro', draw: () => ring([3.5, 3.5, 0, 3.5], [2.5, 2.5, 0, 2.5]) },
+  balao: { label: 'Gota para fora', draw: () => ring([0, 2.6, 2.6, 2.6], 2.3) },
+  balaoDentro: { label: 'Gota para dentro', draw: () => ring([3, 3, 0, 3], [2.1, 2.1, 0, 2.1]) },
   folha: { label: 'Folha', draw: () => ring([0, 3, 0, 3], [0, 2.1, 0, 2.1]) },
-  folhaCruzada: { label: 'Folha cruzada', draw: () => ring([3, 0, 3, 0], [2.1, 0, 2.1, 0]) },
+  folhaCruzada: { label: 'Folha cruzada', draw: () => ring([2.2, 0, 2.2, 0], [1.5, 0, 1.5, 0]) },
   umCanto: { label: 'Um canto redondo', draw: () => ring([3, 0, 0, 0], [2.1, 0, 0, 0]) },
   olho: { label: 'Olho', draw: () => ring([0, 3.5, 0, 3.5], 2.3) },
-  olhoPonta: { label: 'Olho com ponta', draw: () => ring([0, 3.5, 0, 3.5], [2.5, 2.5, 0, 2.5]) },
+  olhoPonta: { label: 'Olho com ponta', draw: () => ring([0, 2.9, 0, 2.9], [2, 2, 0, 2]) },
   janela: { label: 'Quadrado com círculo', draw: () => ring(0, 2.2) },
   chanfrado: { label: 'Chanfrado', draw: () => [...bevel(-3.5, -3.5, 7, 7, 1.5), ...bevel(-2.5, -2.5, 5, 5, 1)] },
-  selo: { label: 'Selo', draw: () => [...polar((t) => 3.5 + 0.22 * Math.cos(16 * t), 128), ...circle(0, 0, 2.5)] },
+  selo: { label: 'Selo', draw: () => [...polar((t) => 3.5 + 0.16 * Math.cos(16 * t), 128), ...circle(0, 0, 2.5)] },
   flor: { label: 'Flor', draw: () => [...flower(4.2, 0.2), ...rrect(-2.5, -2.5, 5, 5, 1.2)] },
   catavento: {
     label: 'Cata-vento',

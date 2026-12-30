@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,27 +12,37 @@
 <body>
   <div class="app">
     <header class="goal">
-      <h1><img src="/icon.svg" alt="" width="26" height="26">My QR</h1>
-      <label for="link">Para onde o QR code leva?</label>
-      <input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole o link do site" aria-describedby="link-note">
+      <div class="brand">
+        <h1><img src="/icon.svg" alt="" width="30" height="30">My QR</h1>
+        <div class="brand-links"><a href="https://github.com/ikerbrandao/My-QR" target="_blank" rel="noopener">GitHub</a></div>
+      </div>
+      <div class="kinds"></div>
+      <div class="ask" id="ask" role="tabpanel"></div>
       <p id="link-note" aria-live="polite"></p>
     </header>
 
-    <section class="controls" aria-label="Aparência">
-      <div class="tabs" role="tablist" aria-label="Partes do QR code"></div>
-      <div class="pane" role="tabpanel" tabindex="-1"></div>
+    <section class="controls" aria-label="Aparência" data-t="aria-label">
+      <div class="tabs"></div>
+      <div class="pane" id="pane" role="tabpanel" tabindex="-1"></div>
     </section>
 
     <main class="stage">
-      <div class="history"></div>
-      <div class="paper"><svg id="preview" role="img" aria-label="Prévia do QR code"><g></g><image preserveAspectRatio="none"/></svg></div>
-      <div class="verdict" role="status"></div>
+      <div class="stage-top">
+        <div class="ground"></div>
+        <div class="history"></div>
+      </div>
+      <div class="paper"><svg id="preview" role="img" aria-label="Prévia do QR code" data-t="aria-label"><path class="marks"/><g></g><image preserveAspectRatio="none"/></svg><div class="place" hidden></div></div>
+      <div class="views"></div>
+      <div class="proof">
+        <div class="verdict" role="status"></div>
+        <div class="shots" hidden></div>
+      </div>
     </main>
 
-    <footer class="out" aria-label="Baixar"></footer>
+    <footer class="out" aria-label="Baixar" data-t="aria-label"></footer>
   </div>
-  <div class="drop" hidden>Solte a imagem para usar como logo</div>
+  <div class="drop" hidden data-t>Solte aqui a logo, a lista de links ou um arquivo do My QR</div>
   <div class="toast" role="status" aria-live="polite"></div>
-  <noscript>O My QR precisa de JavaScript para desenhar o QR code.</noscript>
+  <noscript>O My QR precisa de JavaScript para desenhar o QR code. My QR needs JavaScript to draw the QR code.</noscript>
 </body>
 </html>

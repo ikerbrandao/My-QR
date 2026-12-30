@@ -2,6 +2,24 @@
   "name": "myqr",
   "version": "1.0.0",
   "description": "Gerador de QR code personalizado que roda no seu computador e aponta direto para o link de destino.",
+  "keywords": [
+    "qr-code",
+    "qrcode",
+    "qr",
+    "generator",
+    "gerador",
+    "cli",
+    "svg",
+    "pdf"
+  ],
+  "license": "MIT",
+  "author": "IkerBrandao",
+  "homepage": "https://github.com/ikerbrandao/My-QR",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikerbrandao/My-QR.git"
+  },
+  "bugs": "https://github.com/ikerbrandao/My-QR/issues",
   "private": true,
   "type": "module",
   "bin": {
@@ -20,7 +38,8 @@
     "start": "node bin/myqr.js",
     "dev": "node bin/myqr.js --no-open",
     "test": "node --test",
-    "vendor": "node scripts/vendor.mjs"
+    "vendor": "node scripts/vendor.mjs",
+    "assets": "node scripts/assets.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/gabarito": "^6.0.0",

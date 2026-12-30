@@ -72,8 +72,8 @@ export const TEST_SCALE = 8;
 
 /**
  * `img` é { data, width, height } em RGBA opaco, com TEST_SCALE pixels por módulo.
- * Devolve { ok, passed, spare }: se leu, em quantas das três situações, e quanto
- * da correção de erro sobrou (0 a 1).
+ * Devolve { ok, passed, spare, views }: se leu, em quantas das três situações, quanto
+ * da correção de erro sobrou (0 a 1) e a imagem de cada situação, com o resultado.
  */
 export async function checkImage(img, read, expected) {
   const tries = [
@@ -82,14 +82,18 @@ export async function checkImage(img, read, expected) {
     () => handheld(shrink(img, Math.round((img.width / TEST_SCALE) * 5)), 1.6),
   ];
   const results = [];
+  const views = [];
   for (const make of tries) {
-    const [hit] = await read(make(), OPTIONS);
-    results.push(hit && hit.text === expected ? hit : null);
+    const view = make();
+    const [hit] = await read(view, OPTIONS);
+    const good = hit && hit.text === expected ? hit : null;
+    results.push(good);
+    views.push({ img: view, ok: Boolean(good) });
   }
   const passed = results.filter(Boolean).length;
   let spare = null;
   try {
     spare = JSON.parse(results[0].extra).UEC ?? null;
   } catch { /* o leitor nem sempre informa */ }
-  return { ok: Boolean(results[0]), passed, spare };
+  return { ok: Boolean(results[0]), passed, spare, views };
 }

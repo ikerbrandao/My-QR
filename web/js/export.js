@@ -1,12 +1,15 @@
+import { stripSVG } from './logo.js';
 import { canvasBlob, loadImage, toCanvas } from './render/canvas.js';
-import { toPDF } from './render/pdf.js';
+import { toPDF, toSheetPDF } from './render/pdf.js';
+import { PAPER, sheets } from './render/sheet.js';
 import { toSVG } from './render/svg.js';
 
 export const FORMATS = {
-  png: { label: 'PNG', raster: true, hint: 'Para redes sociais, documentos e a maioria dos usos.' },
+  png: { label: 'PNG', raster: true },
   svg: { label: 'SVG', hint: 'Vetor: imprime em qualquer tamanho e abre no Illustrator, Figma e Canva.' },
   pdf: { label: 'PDF', hint: 'Vetor em página de 10 cm, pronto para mandar à gráfica.' },
-  jpg: { label: 'JPG', raster: true, hint: 'Arquivo leve, sempre com fundo.' },
+  jpg: { label: 'JPG', raster: true },
+  a4: { label: 'Folha A4', sheet: true },
 };
 export const SIZES = [1000, 2000, 4000];
 
@@ -34,10 +37,7 @@ function inlineVectorLogo(svg) {
     if (!m) continue;
     const logo = new DOMParser().parseFromString(decodeURIComponent(m[1]), 'image/svg+xml').documentElement;
     if (logo.nodeName !== 'svg') continue;
-    logo.querySelectorAll('script, foreignObject').forEach((el) => el.remove());
-    for (const el of [logo, ...logo.querySelectorAll('*')]) {
-      for (const a of [...el.attributes]) if (/^on/i.test(a.name)) el.removeAttribute(a.name);
-    }
+    stripSVG(logo);
     for (const k of ['x', 'y', 'width', 'height']) logo.setAttribute(k, image.getAttribute(k));
     image.replaceWith(doc.importNode(logo, true));
   }
@@ -53,6 +53,9 @@ export async function exportFile(scene, format, size, title) {
   const canvas = await toCanvas(scene, size, { background: format === 'jpg' ? '#ffffff' : null });
   return format === 'jpg' ? canvasBlob(canvas, 'image/jpeg', 0.95) : canvasBlob(canvas, 'image/png');
 }
+
+/** Folhas A4 em PDF, com adesivos de `size` cm de largura. */
+export const exportSheet = (scenes, size) => toSheetPDF(sheets(scenes, size).pages, { paper: PAPER, rasterize });
 
 export function download(blob, name) {
   const a = document.createElement('a');

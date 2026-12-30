@@ -1,3 +1,4 @@
+import { t } from './i18n/index.js';
 import { palette } from './color.js';
 import { loadImage } from './render/canvas.js';
 import { ICONS } from './qr/icons.js';
@@ -9,7 +10,7 @@ const MASK = 56;
 const readAs = (file, how) => new Promise((ok, fail) => {
   const r = new FileReader();
   r.onload = () => ok(r.result);
-  r.onerror = () => fail(new Error('Não consegui ler esse arquivo.'));
+  r.onerror = () => fail(new Error(t('Não consegui ler esse arquivo.')));
   r[how](file);
 });
 
@@ -23,11 +24,24 @@ function pixels(img, w, h, crop = null) {
   return { canvas: c, image: g.getImageData(0, 0, c.width, c.height) };
 }
 
+/** Tira de um SVG o que não é desenho: scripts, animações e tudo o que vem de fora do arquivo. */
+export function stripSVG(svg) {
+  svg.querySelectorAll('script, foreignObject, iframe, animate, animateMotion, animateTransform, set').forEach((el) => el.remove());
+  for (const el of [svg, ...svg.querySelectorAll('*')]) {
+    for (const a of [...el.attributes]) {
+      const outside = /(^|:)href$/i.test(a.name) && !/^\s*(#|data:image\/)/i.test(a.value);
+      if (outside && el.localName === 'image') el.remove();
+      else if (outside || /^on/i.test(a.name)) el.removeAttribute(a.name);
+    }
+  }
+}
+
 /** Um SVG sem largura e altura abre com tamanho errado no canvas; usa o viewBox. */
 function sizeSVG(text) {
   const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
   const svg = doc.documentElement;
-  if (svg.nodeName !== 'svg' || doc.querySelector('parsererror')) throw new Error('Esse SVG está com erro e não abre.');
+  if (svg.nodeName !== 'svg' || doc.querySelector('parsererror')) throw new Error(t('Esse SVG está com erro e não abre.'));
+  stripSVG(svg);
   const box = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
   const own = ['width', 'height'].map((k) => (/%$/.test(svg.getAttribute(k) || '%') ? 0 : parseFloat(svg.getAttribute(k))));
   let [w, h] = own[0] && own[1] ? own : [box[2] || 300, box[3] || 300];
@@ -69,17 +83,17 @@ function silhouette(img, ratio, crop) {
 
 export async function logoFromFile(file) {
   if (!/^image\/(png|jpe?g|webp|gif|svg\+xml|avif|bmp)$/.test(file.type)) {
-    throw new Error('Esse arquivo não é uma imagem que dê para usar. Envie PNG, JPG, SVG ou WebP.');
+    throw new Error(t('Esse arquivo não é uma imagem que dê para usar. Envie PNG, JPG, SVG ou WebP.'));
   }
-  if (file.size > 20 * 1024 * 1024) throw new Error('A imagem passa de 20 MB. Envie uma versão menor.');
+  if (file.size > 20 * 1024 * 1024) throw new Error(t('A imagem passa de 20 MB. Envie uma versão menor.'));
   const vector = file.type === 'image/svg+xml';
   const original = vector ? toURI(sizeSVG(await readAs(file, 'readAsText'))) : await readAs(file, 'readAsDataURL');
-  const img = await loadImage(original).catch(() => { throw new Error('O navegador não conseguiu abrir essa imagem. Tente salvar como PNG.'); });
+  const img = await loadImage(original).catch(() => { throw new Error(t('O navegador não conseguiu abrir essa imagem. Tente salvar como PNG.')); });
   const [iw, ih] = [img.naturalWidth || MAX_SIDE, img.naturalHeight || MAX_SIDE];
   const k = Math.min(1, MAX_SIDE / Math.max(iw, ih));
   const full = pixels(img, iw * k, ih * k);
   const box = trim(full.image);
-  if (!box) throw new Error('Essa imagem está toda transparente.');
+  if (!box) throw new Error(t('Essa imagem está toda transparente.'));
   const whole = box.w >= full.canvas.width - 2 && box.h >= full.canvas.height - 2;
   const crop = { x: box.x / k, y: box.y / k, w: box.w / k, h: box.h / k };
   const ratio = box.w / box.h;
@@ -104,10 +118,21 @@ export async function logoFromFile(file) {
   return {
     ...DEFAULT_LOGO,
     src, ratio, mask,
-    name: file.name || 'imagem colada',
+    name: file.name || t('imagem colada'),
     colors: palette(pixels(img, 120, Math.max(1, 120 / ratio), crop).image),
     clear: 'retangulo',
   };
+}
+
+/** Refaz a logo que veio num arquivo .myqr: a imagem passa pelo mesmo caminho de um envio comum. */
+export async function logoAgain({ src, icon, name, color, size, gap, clear }) {
+  let logo;
+  if (icon) logo = await logoFromIcon(icon, color);
+  else {
+    const blob = await (await fetch(src)).blob();
+    logo = await logoFromFile(new File([blob], name, { type: blob.type.split(';')[0] }));
+  }
+  return { ...logo, size, gap, clear: clear === 'contorno' && !logo.mask ? 'retangulo' : clear };
 }
 
 export async function logoFromIcon(id, color) {
@@ -115,5 +140,5 @@ export async function logoFromIcon(id, color) {
   const [w, h] = [box[2] - box[0], box[3] - box[1]];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box[0]} ${box[1]} ${w} ${h}" width="${w * 2}" height="${h * 2}"><path d="${path}"/></svg>`;
   const img = await loadImage(toURI(svg));
-  return { ...DEFAULT_LOGO, icon: id, name: label, color, ratio: w / h, mask: silhouette(img, w / h, null), size: 0.2 };
+  return { ...DEFAULT_LOGO, icon: id, name: t(label), color, ratio: w / h, mask: silhouette(img, w / h, null), size: 0.2 };
 }

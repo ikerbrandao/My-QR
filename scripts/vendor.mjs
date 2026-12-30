@@ -127,16 +127,22 @@ function sight(lines, gap) {
   ].map((c) => `M${c.map((p) => p.join(' ')).join('L')}Z`).join('');
   return { box: [0, 0, 256, 256], path: corners + centered };
 }
-const plain = stack(['ESCANEIE', 'AQUI'], 0, 0, 256, 14);
-out.escaneie = { label: 'Escaneie aqui', box: [0, 0, 256, r2(plain.bottom)], path: plain.d };
-out.escaneieMira = { label: 'Escaneie aqui, com mira', ...sight(['ESCANEIE', 'AQUI'], 12) };
+// `lang`: em qual idioma do editor a chamada aparece na lista.
+const CALLS = {
+  escaneie: ['pt', 'Escaneie aqui', ['ESCANEIE', 'AQUI']], escaneieMira: ['pt', 'Escaneie aqui, com mira', ['ESCANEIE', 'AQUI'], 12],
+  scan: ['en', 'Scan me', ['SCAN', 'ME']], scanMira: ['en', 'Scan me, com mira', ['SCAN', 'ME'], 12],
+};
+for (const [id, [lang, label, lines, gap]] of Object.entries(CALLS)) {
+  const plain = gap ? null : stack(lines, 0, 0, 256, 14);
+  out[id] = { label, lang, ...(gap ? sight(lines, gap) : { box: [0, 0, 256, r2(plain.bottom)], path: plain.d }) };
+}
 out.menuMira = { label: 'Menu, com mira', ...sight(['MENU'], 0) };
 await fs.writeFile(web('js/qr/icons.js'), `// Gerado por scripts/vendor.mjs. Ícones: Phosphor (MIT).\nexport const ICONS = ${JSON.stringify(out, null, 1)};\n`);
 // Ícones da interface.
 const ui = {
   undo: 'arrow-u-up-left', redo: 'arrow-u-up-right', trash: 'trash', copy: 'copy', download: 'download-simple',
   dropper: 'eyedropper', check: 'check', alert: 'warning', fail: 'x-circle', close: 'x', upload: 'upload-simple',
-  plus: 'plus', reset: 'arrow-counter-clockwise',
+  plus: 'plus', reset: 'arrow-counter-clockwise', share: 'share-network',
 };
 const uiOut = {};
 for (const [id, file] of Object.entries(ui)) {

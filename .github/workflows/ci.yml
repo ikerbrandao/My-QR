@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Um push novo num pull request torna a execução anterior inútil. Na main todas contam,
+# porque o selo do README mostra uma execução cancelada como falha.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [18, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # Instala o pacote como quem baixa da página de versões e usa o comando.
+      - name: Install and run
+        shell: bash
+        run: |
+          npm pack --silent
+          npm install -g ./myqr-*.tgz
+          myqr --versao
+          myqr --nao-abrir --porta 4848 &
+          curl -sSf -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:4848/
+          curl -sSf http://127.0.0.1:4848/api/ping

@@ -8,6 +8,7 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { banner } from '../src/banner.js';
 import { createServer, listen } from '../src/server.js';
+import { checkUpdate, hush, isNewer } from '../src/update.js';
 
 let server;
 let port;
@@ -75,7 +76,9 @@ test('porta ocupada: usa a próxima', async () => {
 
 test('comando: ajuda, versão e erro claro', async () => {
   const bin = fileURLToPath(new URL('../bin/myqr.js', import.meta.url));
-  const run = (...args) => new Promise((ok) => execFile(process.execPath, [bin, ...args], (err, out, errOut) => ok({ code: err?.code ?? 0, text: out + errOut })));
+  const speak = (lang) => (...args) => new Promise((ok) => execFile(process.execPath, [bin, ...args], { env: { ...process.env, MYQR_LANG: lang } }, (err, out, errOut) => ok({ code: err?.code ?? 0, text: out + errOut })));
+  const run = speak('pt');
+  assert.match((await speak('en')('--help')).text, /opens the editor/);
   assert.match((await run('--ajuda')).text, /myqr https:\/\//);
   assert.match((await run('--versao')).text, /^\d+\.\d+\.\d+/);
   const bad = await run('--nada');
@@ -90,4 +93,28 @@ test('a marca do terminal só aparece onde há cores', () => {
   const color = banner(lines, { isTTY: true, hasColors: () => true });
   assert.match(color, /█/);
   for (const l of lines) assert.ok(color.includes(l));
+});
+
+test('versão nova: pergunta uma vez por dia, cala por uma semana e aguenta a falta de internet', async () => {
+  assert.ok(isNewer('1.10.0', '1.9.9') && !isNewer('1.0.0', '1.0.0') && !isNewer('lixo', '1.0.0'));
+  let asked = 0;
+  const answer = (tag, status = 200) => async () => { asked++; return { ok: status === 200, status, json: async () => ({ tag_name: tag }) }; };
+  const day = 24 * 60 * 60 * 1000;
+  const at = (now, get) => checkUpdate('1.0.0', { now, get });
+  assert.equal(await at(0, async () => { throw new Error('sem rede'); }), null);
+  assert.equal(await at(1, answer('', 404)), null);
+  assert.equal(await at(2, answer('v1.1.0')), null, 'lembra da resposta de hoje');
+  assert.equal(asked, 1);
+  assert.deepEqual(await at(2 * day, answer('v1.1.0')), { version: '1.1.0', url: 'https://github.com/ikerbrandao/My-QR/releases/tag/v1.1.0' });
+  await hush(2 * day);
+  assert.equal(await at(4 * day, answer('v1.1.0')), null);
+  assert.equal((await at(5 * day + 1, answer('v1.2.0'))).version, '1.2.0', 'uma versão ainda mais nova fala');
+  assert.equal((await at(10 * day, answer('v1.1.0'))).version, '1.1.0');
+  assert.equal(await at(20 * day, answer('v9.9.9; rm -rf')), null);
+  await assert.rejects(checkUpdate('1.0.0', { fresh: true, get: async () => { throw new Error('sem rede'); } }));
+});
+
+test('só o dono da conta lê os dados', { skip: process.platform === 'win32' }, async () => {
+  await call('/api/dados', { method: 'PUT', body: '{}' });
+  assert.equal((await fs.stat(path.join(home, 'dados.json'))).mode & 0o777, 0o600);
 });

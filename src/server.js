@@ -31,9 +31,10 @@ let writing = Promise.resolve();
 /** Grava num arquivo ao lado e troca, para uma queda no meio não corromper os estilos. */
 function writeData(text) {
   writing = writing.catch(() => {}).then(async () => {
-    await fs.mkdir(dataDir(), { recursive: true });
+    // Pode haver chave Pix e senha de Wi-Fi aqui: só o dono da conta lê.
+    await fs.mkdir(dataDir(), { recursive: true, mode: 0o700 });
     const tmp = `${dataFile()}.${process.pid}.tmp`;
-    await fs.writeFile(tmp, text);
+    await fs.writeFile(tmp, text, { mode: 0o600 });
     await fs.rename(tmp, dataFile());
   });
   return writing;
@@ -55,7 +56,8 @@ function readBody(req) {
   });
 }
 
-export function createServer({ version = '0' } = {}) {
+/** `news` cuida do aviso de versão nova: { check, hush }. */
+export function createServer({ version = '0', news = null } = {}) {
   const server = http.createServer(async (req, res) => {
     const send = (status, type, body) => {
       res.writeHead(status, {
@@ -86,6 +88,10 @@ export function createServer({ version = '0' } = {}) {
           return json(200, { ok: true });
         }
         return json(405, { erro: 'método não permitido' });
+      }
+      if (pathname === '/api/novidade') {
+        if (req.method === 'PUT') await news?.hush();
+        return json(200, (req.method === 'GET' && await news?.check()) || {});
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { erro: 'método não permitido' });
 

@@ -226,6 +226,7 @@ noscript { position: fixed; inset: 0; display: grid; place-items: center; backgr
 
 @media (max-width: 1320px) {
   :root { --panel: 440px; }
+  .tiles-font .tile { font-size: 14px; padding: 0 4px; }
   .goal { padding-inline: 22px; }
   .pane { padding-inline: 22px; }
 }

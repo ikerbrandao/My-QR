@@ -4,7 +4,7 @@ export const FONTS = {
   gabarito: 'Gabarito', montserrat: 'Montserrat', oswald: 'Oswald', 'bebas-neue': 'Bebas Neue',
   'archivo-black': 'Archivo Black', 'roboto-slab': 'Roboto Slab', 'playfair-display': 'Playfair Display',
   'abril-fatface': 'Abril Fatface', lobster: 'Lobster', pacifico: 'Pacifico', caveat: 'Caveat',
-  'permanent-marker': 'Permanent Marker', 'special-elite': 'Special Elite',
+  'permanent-marker': 'Marker', 'special-elite': 'Special Elite',
 };
 
 /** Transforma a frase em contornos, centrados em (0,0) e no maior tamanho que cabe. */

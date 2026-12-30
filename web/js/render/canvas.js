@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 const images = new Map();
 
 export function loadImage(src) {
@@ -6,7 +8,7 @@ export function loadImage(src) {
     images.set(src, new Promise((ok, fail) => {
       const img = new Image();
       img.onload = () => ok(img);
-      img.onerror = () => { images.delete(src); fail(new Error('Não foi possível abrir a imagem da logo.')); };
+      img.onerror = () => { images.delete(src); fail(new Error(t('Não foi possível abrir a imagem da logo.'))); };
       img.src = src;
     }));
   }
@@ -54,5 +56,5 @@ export async function toCanvas(scene, width, { background = null } = {}) {
 }
 
 export const canvasBlob = (canvas, type, quality) => new Promise((ok, fail) => {
-  canvas.toBlob((b) => (b ? ok(b) : fail(new Error('O navegador não conseguiu gerar a imagem nesse tamanho.'))), type, quality);
+  canvas.toBlob((b) => (b ? ok(b) : fail(new Error(t('O navegador não conseguiu gerar a imagem nesse tamanho.')))), type, quality);
 });

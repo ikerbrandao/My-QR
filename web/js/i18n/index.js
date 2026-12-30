@@ -11,6 +11,9 @@ export const getLang = () => lang;
 export const langTag = () => TAGS[lang];
 export const setLang = (id) => { if (WORDS[id]) lang = id; };
 
+// No navegador, o servidor já entrega a página marcada com o idioma certo.
+if (typeof document !== 'undefined') setLang(document.documentElement.lang.slice(0, 2));
+
 /** Primeiro idioma da lista que o My QR fala; inglês para quem não lê nenhum deles. */
 export function pickLang(wanted) {
   for (const w of wanted) {

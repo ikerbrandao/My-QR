@@ -104,8 +104,8 @@ test('lista: nome antes ou depois do link, cabeçalho, repetidos e linhas ruins'
 });
 
 test('o ZIP abre num programa de verdade', { skip: process.platform === 'win32' }, async () => {
-  const files = [{ name: 'maçã.txt', bytes: new TextEncoder().encode('olá') }, { name: 'b.bin', bytes: new Uint8Array(5000).map((_, i) => i) }];
-  const bytes = Buffer.from(await zip(files).arrayBuffer());
+  const files = [{ name: 'maçã.txt', blob: new Blob(['olá']) }, { name: 'b.bin', blob: new Blob([new Uint8Array(5000).map((_, i) => i)]) }];
+  const bytes = Buffer.from(await (await zip(files)).arrayBuffer());
   const check = "import sys,io,zipfile;z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()));print(z.testzip(),z.namelist(),z.read('maçã.txt').decode())";
   const out = execFileSync('python3', ['-I', '-X', 'utf8', '-c', check], { input: bytes }).toString();
   assert.equal(out.trim(), "None ['maçã.txt', 'b.bin'] olá");

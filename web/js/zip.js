@@ -21,19 +21,20 @@ const pack = (...fields) => {
   return new Uint8Array(out.buffer);
 };
 
-/** files: [{ name, bytes: Uint8Array }] */
-export function zip(files, when = new Date()) {
+/** files: [{ name, blob }]. Lê um de cada vez, para uma lista grande não encher a memória. */
+export async function zip(files, when = new Date()) {
   const time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1);
   const date = ((when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
   const [parts, index] = [[], []];
   let at = 0;
-  for (const { name, bytes } of files) {
+  for (const { name, blob } of files) {
+    const crc = crc32(new Uint8Array(await blob.arrayBuffer()));
     const title = new TextEncoder().encode(name);
     // 0x0800: o nome está em UTF-8.
-    const about = [[2, 20], [2, 0x0800], [2, 0], [2, time], [2, date], [4, crc32(bytes)], [4, bytes.length], [4, bytes.length], [2, title.length], [2, 0]];
-    parts.push(pack([4, 0x04034b50], ...about), title, bytes);
+    const about = [[2, 20], [2, 0x0800], [2, 0], [2, time], [2, date], [4, crc], [4, blob.size], [4, blob.size], [2, title.length], [2, 0]];
+    parts.push(pack([4, 0x04034b50], ...about), title, blob);
     index.push(pack([4, 0x02014b50], [2, 20], ...about, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]), title);
-    at += 30 + title.length + bytes.length;
+    at += 30 + title.length + blob.size;
   }
   const size = index.reduce((s, b) => s + b.length, 0);
   return new Blob([...parts, ...index, pack([4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, at], [2, 0])], { type: 'application/zip' });

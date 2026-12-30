@@ -1,3 +1,5 @@
+import { t } from './i18n/index.js';
+
 export const DEFAULT_STYLE = {
   body: { pattern: 'quadrado', color: '#000000', gradient: 'nenhum', color2: '#0b5d8a', angle: 180 },
   background: { color: '#ffffff', transparent: false },
@@ -25,6 +27,9 @@ export const fillStyle = (s) => {
   if (out.logo) out.logo = { ...DEFAULT_LOGO, ...out.logo };
   return out;
 };
+
+/** O mesmo estilo com a frase da moldura no idioma do editor. */
+export const speak = (s) => ({ ...s, frame: { ...s.frame, text: t(s.frame.text) } });
 const make = (s) => merge(DEFAULT_STYLE, s);
 
 /**
@@ -68,7 +73,7 @@ export const MODELS = [
     id: 'mar', label: 'Beira-mar', wall: '#7ecfd6',
     style: make({
       body: { pattern: 'linhas', color: '#046a83', gradient: 'linear', color2: '#0b2f5e', angle: 200 },
-      eyes: { border: 'balao', center: 'balao', sameColor: true },
+      eyes: { border: 'balaoDentro', center: 'balaoDentro', sameColor: true },
     }),
   },
   {
@@ -83,7 +88,7 @@ export const MODELS = [
     id: 'festa', label: 'Festa', wall: '#f7a8c4',
     style: make({
       body: { pattern: 'bolhas', color: '#a3123f', gradient: 'radial', color2: '#5b1466' },
-      eyes: { border: 'selo', center: 'sol', sameColor: false, borderColor: '#5b1466', centerColor: '#a3123f' },
+      eyes: { border: 'flor', center: 'sol', sameColor: false, borderColor: '#5b1466', centerColor: '#a3123f' },
       frame: { style: 'fita', text: 'Confirme presença', font: 'pacifico', color: '#a3123f', textColor: '#ffffff' },
     }),
   },

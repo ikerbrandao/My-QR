@@ -1,6 +1,8 @@
-import { FORMATS, SIZES, download, exportFile, printSize } from './export.js';
+import { FORMATS, SIZES, download, exportFile, exportSheet, printSize } from './export.js';
 import { fontNow, loadFont } from './fonts.js';
-import { fileName, readLink } from './link.js';
+import { KINDS, buildContent } from './content.js';
+import { LANGS, getLang, number, t } from './i18n/index.js';
+import { readList } from './list.js';
 import { logoFromFile, logoFromIcon } from './logo.js';
 import { BODY } from './qr/body.js';
 import { BORDER, CENTER } from './qr/eyes.js';
@@ -10,14 +12,18 @@ import { buildMatrix } from './qr/matrix.js';
 import { move, rrect, toD } from './qr/path.js';
 import { buildScene } from './qr/scene.js';
 import { FONTS } from './qr/text.js';
+import { PLACES, drawPlace, drawSheet } from './places.js';
 import { findFix, testReading } from './reading.js';
+import { STICKERS, plan, sheets } from './render/sheet.js';
 import { svgBody, toSVG } from './render/svg.js';
-import { canRedo, canUndo, load, patch, redoStyle, setLink, setOutput, setSaved, setStyle, state, subscribe, undoStyle } from './store.js';
-import { DEFAULT_STYLE, MODELS } from './style.js';
+import { canRedo, canUndo, load, patch, redoStyle, setKind, setLangChoice, setOutput, setSaved, setStyle, setValue, state, subscribe, undoStyle } from './store.js';
+import { DEFAULT_STYLE, MODELS, speak } from './style.js';
 import { contrast, darkenTo, hexOf, luminance, rgbOf } from './color.js';
 import { colorField, setColorSources } from './ui/colorpicker.js';
-import { block, group, segmented, slider, textField, tiles, toggle } from './ui/controls.js';
+import { block, group, segmented, slider, tabBar, textField, tiles, toggle } from './ui/controls.js';
 import { h, icon } from './ui/dom.js';
+import { askForm } from './ui/goal.js';
+import { zip } from './zip.js';
 
 const $ = (s) => document.querySelector(s);
 const EXAMPLE = 'https://seusite.com.br';
@@ -26,13 +32,25 @@ const GROUNDS = [{ id: DESK, label: 'Mesa' }, { id: '#ffffff', label: 'Papel bra
 const SHOTS = ['De perto', 'De longe', 'Torto e na sombra']; // na ordem de check.js
 
 let picked = DESK;
-/** Onde o QR vai ser colado. Um QR transparente não tem mesa: o padrão dele é papel branco. */
-const ground = () => (state.style.background.transparent && picked === DESK ? '#ffffff' : picked);
-let link = { url: '', show: '' };
+let view = 'qr'; // só o QR, um dos lugares de places.js ou a folha A4
+/** Onde o QR vai ser colado. Quem não escolheu fica com o material comum de cada lugar. */
+function ground() {
+  if (picked !== DESK) return picked;
+  if (PLACES[view]) return PLACES[view].paper;
+  // Um QR transparente não tem mesa: o padrão dele é papel branco.
+  return view === 'folha' || state.style.background.transparent ? '#ffffff' : DESK;
+}
+
+let content = buildContent('link');
+let at = 0; // qual linha da lista está na prévia
 let scene = null;
 
+const valuesNow = () => state.values[state.kind] || {};
 const usesText = (style) => FRAMES[style.frame.style]?.text && style.frame.text.trim() !== '';
-const target = () => link.url || EXAMPLE;
+const target = () => content.text || EXAMPLE;
+/** O estilo de uma linha da lista: {nome} na frase vira o nome dela. */
+const styleFor = (item, style = state.style) => ({ ...style, frame: { ...style.frame, text: style.frame.text.replace(/\{(nome|name)\}/gi, item?.name ?? '') } });
+const styleNow = () => styleFor(content.item);
 
 // ---------- avisos rápidos ----------
 
@@ -75,7 +93,15 @@ function frameArt(o) {
 
 const st = () => state.style;
 const color = (label, grp, key) => colorField({ label, get: () => st()[grp][key], set: (v) => patch(grp, { [key]: v }, `${grp}.${key}`) });
+const modules = (v) => t(v === 1 ? '{n} módulo' : '{n} módulos', { n: number(v) });
 const row = (...kids) => block({ class: 'row' }, ...kids);
+
+/** A frase que combina com o tipo de conteúdo, se a pessoa ainda não escreveu a dela. */
+function phraseFor(kind) {
+  const { text } = st().frame;
+  const stock = Object.values(KINDS).flatMap((k) => [k.call, t(k.call)]);
+  return stock.includes(text) ? t(KINDS[kind].call) : text;
+}
 
 function framePane() {
   const hasFrame = () => st().frame.style !== 'nenhuma';
@@ -83,6 +109,8 @@ function framePane() {
   const words = group('Frase');
   const inner = block({},
     textField({ label: 'Texto', placeholder: 'Sem frase', get: () => st().frame.text, set: (v) => patch('frame', { text: v }, 'frame.text') }),
+    block({ when: () => state.kind === 'lista' && !/\{(nome|name)\}/i.test(st().frame.text) },
+      h('button', { type: 'button', class: 'btn', onclick: () => patch('frame', { text: t('{nome}') }) }, t('Escrever o nome de cada link'))),
     tiles({
       title: 'Fonte', size: 'font',
       options: Object.entries(FONTS).map(([id, label]) => ({ id, label, art: `<span style="font-family:'frase-${id}'">${label}</span>` })),
@@ -98,7 +126,7 @@ function framePane() {
   colors.append(colorRow);
   colors.sync = colorRow.sync;
   return block({ class: 'stack' },
-    tiles({ title: 'Moldura', size: 'l', options: list(FRAMES, frameArt), get: () => st().frame.style, set: (v) => patch('frame', { style: v }) }),
+    tiles({ title: 'Moldura', size: 'l', options: list(FRAMES, frameArt), get: () => st().frame.style, set: (v) => patch('frame', { style: v, text: phraseFor(state.kind) }) }),
     block({ when: hasFrame }, colors),
     textBlock);
 }
@@ -121,8 +149,8 @@ function shapePane() {
     section('Fundo',
       toggle({ label: 'Fundo transparente', get: () => st().background.transparent, set: (v) => patch('background', { transparent: v }) }),
       block({ when: () => !st().background.transparent, class: 'row' }, color('Cor do fundo', 'background', 'color')),
-      block({ when: () => st().background.transparent }, h('p', { class: 'hint' }, 'Em “Ver sobre”, acima da prévia, escolha onde ele vai ser colado. O teste de leitura usa esse fundo.')),
-      slider({ label: 'Margem em volta do código', min: 0, max: 6, step: 1, get: () => st().margin, set: (v) => setStyle({ ...st(), margin: v }, 'margin'), format: (v) => (v === 1 ? '1 módulo' : `${v} módulos`) })),
+      block({ when: () => st().background.transparent }, h('p', { class: 'hint' }, t('Em “Ver sobre”, acima da prévia, escolha onde ele vai ser colado. O teste de leitura usa esse fundo.'))),
+      slider({ label: 'Margem em volta do código', min: 0, max: 6, step: 1, get: () => st().margin, set: (v) => setStyle({ ...st(), margin: v }, 'margin'), format: modules })),
     section('Correção de erro',
       segmented({
         label: 'Quanto do código pode estar coberto ou sujo e ainda ler',
@@ -176,9 +204,9 @@ function logoPane() {
   const name = h('strong');
   const thumb = h('img', { alt: '' });
   const current = h('div', { class: 'logo-now' }, thumb, name,
-    h('label', { for: 'logo-file', class: 'btn' }, 'Trocar'),
-    h('button', { type: 'button', class: 'btn-icon', title: 'Tirar a logo', 'aria-label': 'Tirar a logo', onclick: () => setStyle({ ...st(), logo: null }) }, icon('trash')));
-  const empty = h('label', { for: 'logo-file', class: 'dropzone' }, icon('upload'), h('span', {}, h('strong', {}, 'Escolher imagem'), h('small', {}, 'Ou arraste para a página, ou cole com Ctrl+V. PNG, JPG, SVG ou WebP.')));
+    h('label', { for: 'logo-file', class: 'btn' }, t('Trocar')),
+    h('button', { type: 'button', class: 'btn-icon', title: t('Tirar a logo'), 'aria-label': t('Tirar a logo'), onclick: () => setStyle({ ...st(), logo: null }) }, icon('trash')));
+  const empty = h('label', { for: 'logo-file', class: 'dropzone' }, icon('upload'), h('span', {}, h('strong', {}, t('Escolher imagem')), h('small', {}, t('Ou arraste para a página, ou cole com Ctrl+V. PNG, JPG, SVG ou WebP.'))));
   upload.append(file, current, empty);
   upload.sync = () => {
     const { logo } = st();
@@ -200,20 +228,20 @@ function logoPane() {
       get: () => st().logo.clear,
       set: (v) => {
         if (v === 'contorno' && !st().logo.mask) {
-          toast('O contorno precisa de uma logo com fundo transparente.');
+          toast(t('O contorno precisa de uma logo com fundo transparente.'));
           settings.sync();
         } else set({ clear: v });
       },
     }),
     block({ when: () => st().logo.clear !== 'nada' },
-      slider({ label: 'Folga em volta', min: 0, max: 3, step: 0.5, get: () => st().logo.gap, set: (v) => set({ gap: v }, 'logo.gap'), format: (v) => `${String(v).replace('.', ',')} ${v === 1 ? 'módulo' : 'módulos'}` })),
+      slider({ label: 'Folga em volta', min: 0, max: 3, step: 0.5, get: () => st().logo.gap, set: (v) => set({ gap: v }, 'logo.gap'), format: modules })),
     block({ class: 'row', when: () => Boolean(st().logo.icon) }, color('Cor do ícone', 'logo', 'color')),
     block({ when: () => st().logo.colors?.length > 0 },
-      h('button', { type: 'button', class: 'btn', onclick: dressLikeLogo }, 'Usar as cores da logo no QR')));
+      h('button', { type: 'button', class: 'btn', onclick: dressLikeLogo }, t('Usar as cores da logo no QR'))));
   settings.append(inner);
   settings.sync = inner.sync;
   const icons = tiles({
-    title: 'Ou um ícone pronto', size: 's', options: list(ICONS, iconArt),
+    title: 'Ou um ícone pronto', size: 's', options: list(Object.fromEntries(Object.entries(ICONS).filter(([, o]) => !o.lang || o.lang === getLang())), iconArt),
     get: () => st().logo?.icon,
     set: async (id) => {
       const logo = await logoFromIcon(id, st().logo?.icon ? st().logo.color : st().body.color);
@@ -221,7 +249,7 @@ function logoPane() {
       setStyle({ ...st(), logo: old?.icon ? { ...logo, size: old.size, gap: old.gap, clear: old.clear } : logo });
     },
   });
-  const removeIcon = block({ when: () => Boolean(st().logo?.icon) }, h('button', { type: 'button', class: 'btn', onclick: () => setStyle({ ...st(), logo: null }) }, 'Tirar o ícone'));
+  const removeIcon = block({ when: () => Boolean(st().logo?.icon) }, h('button', { type: 'button', class: 'btn', onclick: () => setStyle({ ...st(), logo: null }) }, t('Tirar o ícone')));
   return block({ class: 'stack' }, upload, block({ when: () => Boolean(st().logo) }, settings), icons, removeIcon);
 }
 
@@ -231,7 +259,7 @@ const wash = (style) => hexOf(rgbOf(style.body.color).map((v) => v * 0.28 + 255 
 function modelsPane() {
   const art = (style) => {
     if (usesText(style) && !fontNow(style.frame.font)) loadFont(style.frame.font).then(() => queue(drawModels)).catch(() => {});
-    const s = buildScene(style, target(), fontNow(style.frame.font));
+    const s = buildScene(styleFor(content.item, style), target(), fontNow(style.frame.font));
     return s ? toSVG(s) : '';
   };
   const withLogo = (style) => ({ ...style, logo: st().logo });
@@ -239,22 +267,22 @@ function modelsPane() {
   const ready = group('Modelos prontos');
   const mineGrid = h('div', { class: 'models' });
   const readyGrid = h('div', { class: 'models' });
-  const nameInput = h('input', { type: 'text', maxlength: '40', placeholder: 'Nome do estilo', 'aria-label': 'Nome do estilo' });
+  const nameInput = h('input', { type: 'text', maxlength: '40', placeholder: t('Nome do estilo'), 'aria-label': t('Nome do estilo') });
   const form = h('form', { class: 'save-form', onsubmit: (e) => {
     e.preventDefault();
-    const name = nameInput.value.trim() || `Estilo ${state.saved.length + 1}`;
+    const name = nameInput.value.trim() || t('Estilo {n}', { n: state.saved.length + 1 });
     setSaved([{ id: crypto.randomUUID(), name, style: st() }, ...state.saved]);
     nameInput.value = '';
-    toast(`Estilo “${name}” salvo`);
-  } }, nameInput, h('button', { type: 'submit', class: 'btn' }, 'Salvar estilo atual'));
+    toast(t('Estilo “{nome}” salvo', { nome: name }));
+  } }, nameInput, h('button', { type: 'submit', class: 'btn' }, t('Salvar estilo atual')));
   mine.append(form, mineGrid);
   ready.append(readyGrid);
 
   let picks = []; // [botão, estilo], para marcar o que está em uso
   const card = (label, style, wall, onRemove) => {
-    const pick = h('button', { type: 'button', class: 'model-pick', style: `--wall:${wall}`, html: art(style), 'aria-label': `Usar o estilo ${label}`, onclick: () => { setStyle(style); stamp(); } });
+    const pick = h('button', { type: 'button', class: 'model-pick', style: `--wall:${wall}`, html: art(style), 'aria-label': t('Usar o estilo {nome}', { nome: label }), onclick: () => { setStyle(style); stamp(); } });
     picks.push([pick, JSON.stringify(style)]);
-    return h('div', { class: 'model' }, pick, h('span', {}, label), onRemove && h('button', { type: 'button', class: 'model-del', title: `Apagar ${label}`, 'aria-label': `Apagar ${label}`, onclick: onRemove }, icon('close')));
+    return h('div', { class: 'model' }, pick, h('span', {}, label), onRemove && h('button', { type: 'button', class: 'model-del', title: t('Apagar {nome}', { nome: label }), 'aria-label': t('Apagar {nome}', { nome: label }), onclick: onRemove }, icon('close')));
   };
   const markCurrent = () => {
     const now = JSON.stringify(st());
@@ -264,7 +292,7 @@ function modelsPane() {
   let drawn = '';
   function drawModels() {
     const { logo } = st();
-    const seen = [target(), state.saved.map((s) => s.id).join(), logo && JSON.stringify([logo.name, logo.size, logo.gap, logo.clear, logo.color]), Object.keys(FONTS).filter(fontNow).join()].join('|');
+    const seen = [target(), content.item?.name, state.saved.map((s) => s.id).join(), logo && JSON.stringify([logo.name, logo.size, logo.gap, logo.clear, logo.color]), Object.keys(FONTS).filter(fontNow).join()].join('|');
     if (seen === drawn) return markCurrent();
     drawn = seen;
     picks = [];
@@ -272,9 +300,9 @@ function modelsPane() {
     mineGrid.replaceChildren(...state.saved.map((s) => card(s.name, s.style, wash(s.style), () => {
       const before = state.saved;
       setSaved(before.filter((x) => x.id !== s.id));
-      toast(`“${s.name}” apagado`, { label: 'Desfazer', run: () => setSaved(before) });
+      toast(t('“{nome}” apagado', { nome: s.name }), { label: t('Desfazer'), run: () => setSaved(before) });
     })));
-    readyGrid.replaceChildren(...MODELS.map((m) => card(m.label, withLogo(m.style), m.wall)));
+    readyGrid.replaceChildren(...MODELS.map((m) => card(t(m.label), withLogo(speak(m.style)), m.wall)));
     return markCurrent();
   }
   const el = h('div', { class: 'stack' }, ready, mine);
@@ -299,33 +327,16 @@ const TABS = [
 let tab = 'modelos';
 const panes = {};
 
-function selectTab(id, focus) {
+function selectTab(id) {
   tab = id;
-  const t = TABS.find((x) => x.id === id);
-  panes[id] ??= t.build();
+  panes[id] ??= TABS.find((x) => x.id === id).build();
   const pane = $('.pane');
   if (pane.firstChild !== panes[id]) {
     pane.replaceChildren(panes[id]);
     pane.scrollTop = 0;
   }
-  pane.setAttribute('aria-labelledby', `tab-${id}`);
-  document.querySelectorAll('.tabs [role=tab]').forEach((b) => {
-    const on = b.dataset.id === id;
-    b.setAttribute('aria-selected', String(on));
-    b.tabIndex = on ? 0 : -1;
-    if (on && focus) b.focus();
-  });
+  $('.tabs').sync(id);
   panes[id].sync();
-}
-
-function buildTabs() {
-  $('.tabs').append(...TABS.map((t, i) => h('button', {
-    type: 'button', role: 'tab', id: `tab-${t.id}`, 'data-id': t.id, onclick: () => selectTab(t.id),
-    onkeydown: (e) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (step) selectTab(TABS[(i + step + TABS.length) % TABS.length].id, true);
-    },
-  }, t.label)));
 }
 
 // ---------- prévia ----------
@@ -344,12 +355,20 @@ function blobFor(src) {
 
 function paintPreview() {
   const el = $('#preview');
-  const style = st();
-  if (usesText(style) && !fontNow(style.frame.font)) loadFont(style.frame.font).then(refresh).catch(() => toast('A fonte da frase não carregou. Recarregue a página.'));
+  const style = styleNow();
+  if (usesText(style) && !fontNow(style.frame.font)) loadFont(style.frame.font).then(refresh).catch(() => toast(t('A fonte da frase não carregou. Recarregue a página.')));
   scene = buildScene(style, target(), fontNow(style.frame.font));
   const paper = $('.paper');
-  paper.classList.toggle('example', !link.url || !scene);
+  paper.classList.toggle('example', !content.text || !scene);
   if (!scene) return;
+  const stage = $('.stage');
+  // Num lugar, a cor escolhida vai no material; em volta dele fica sempre a mesa.
+  const around = view === 'qr' ? ground() : DESK;
+  stage.style.setProperty('--ground', around);
+  stage.classList.toggle('dark', luminance(around) < 0.2);
+  el.toggleAttribute('hidden', view !== 'qr');
+  $('.place').hidden = view === 'qr';
+  if (view !== 'qr') return paintPlace(style);
   const { w, h: tall } = scene;
   const [gap, len] = [w * 0.014, w * 0.034];
   const rim = gap + len;
@@ -365,9 +384,64 @@ function paintPreview() {
     if (img.getAttribute('href') !== src) img.setAttribute('href', src);
     for (const [k, v] of Object.entries({ x: pic.x, y: pic.y, width: pic.w, height: pic.h })) img.setAttribute(k, v);
   } else img.removeAttribute('href');
-  const stage = $('.stage');
-  stage.style.setProperty('--ground', ground());
-  stage.classList.toggle('dark', luminance(ground()) < 0.2);
+}
+
+const cm = (v) => `${number(v, { maximumFractionDigits: 1 })} cm`;
+/** Menor largura impressa em que uma câmera comum ainda separa os módulos. */
+const leastCm = () => Math.max(2, Math.ceil(scene.w * 0.05 * 2) / 2);
+/** Troca a logo por um endereço curto, para o navegador não ler a imagem inteira de novo. */
+const light = (s) => ({ ...s, items: s.items.map((it) => (it.image ? { ...it, image: blobFor(it.image) } : it)) });
+
+/** As cenas que vão para a folha: a mesma repetida ou uma de cada linha da lista. */
+function sheetScenes(limit = Infinity, style = st()) {
+  if (!content.items || content.items.length < 2) return [scene];
+  return content.items.slice(0, limit).map((it) => buildScene(styleFor(it, style), it.url, fontNow(style.frame.font))).filter(Boolean);
+}
+
+function paintPlace(style) {
+  const box = $('.place');
+  const note = $('.view-note');
+  let drawn;
+  if (view === 'folha') {
+    const { sticker } = state.output;
+    const list = sheetScenes(plan(sticker, scene.h / scene.w).each).map(light);
+    box.innerHTML = drawSheet(sheets(list, sticker).pages[0]);
+    drawn = sticker;
+  } else {
+    const call = t(KINDS[state.kind].call);
+    const show = content.item?.name || content.show || 'seusite.com.br';
+    // Não repete no cartaz a frase que já está na moldura.
+    const said = usesText(style) && style.frame.text.trim() === call;
+    const { svg: art, cm: width } = drawPlace(view, { scene: light(scene), paper: ground(), accent: style.body.color, big: said ? show : call, small: said ? '' : show });
+    box.innerHTML = art;
+    drawn = width;
+  }
+  const small = drawn < leastCm();
+  note.classList.toggle('bad', small);
+  note.textContent = small
+    ? t('Com {largura} ficaria pequeno. Este QR pede pelo menos {minimo}.', { largura: cm(drawn), minimo: cm(leastCm()) })
+    : t('Com {largura} de largura, dá para ler a uns {distancia}.', { largura: cm(drawn), distancia: drawn >= 10 ? `${number(drawn / 10, { maximumFractionDigits: 1 })} m` : `${Math.round(drawn) * 10} cm` });
+}
+
+/** Embaixo da prévia: em que lugar ver, e qual linha da lista. */
+function buildViews() {
+  const options = [{ id: 'qr', label: 'Só o QR' }, ...Object.entries(PLACES).map(([id, p]) => ({ id, label: p.label })), { id: 'folha', label: 'Folha A4' }];
+  const pick = segmented({ label: 'Ver em uso', options, get: () => view, set: (v) => { view = v; refresh(); } });
+  const step = (d) => { at = (at + d + content.items.length) % content.items.length; readContent(); refresh(); };
+  const where = h('span');
+  const walk = h('div', { class: 'walk' },
+    h('button', { type: 'button', class: 'btn-icon', title: t('Anterior'), 'aria-label': t('Anterior'), onclick: () => step(-1) }, '‹'), where,
+    h('button', { type: 'button', class: 'btn-icon', title: t('Próximo'), 'aria-label': t('Próximo'), onclick: () => step(1) }, '›'));
+  const el = $('.views');
+  el.append(pick, h('p', { class: 'view-note' }), walk);
+  el.sync = () => {
+    pick.sync();
+    // A folha só faz sentido para quem vai baixar uma.
+    pick.querySelectorAll('label').item(options.length - 1).hidden = state.output.format !== 'a4';
+    walk.hidden = !(content.items?.length > 1);
+    if (!walk.hidden) where.textContent = t('{nome}, {i} de {n}', { nome: content.item.name, i: at + 1, n: content.items.length });
+    if (view === 'qr') $('.view-note').textContent = '';
+  };
 }
 
 /** Responde à escolha de um modelo: o QR novo assenta na mesa como um carimbo. */
@@ -378,8 +452,8 @@ function stamp() {
 }
 
 function buildGround() {
-  const list = h('div', { class: 'ground-list', role: 'radiogroup', 'aria-label': 'Ver sobre' });
-  const buttons = GROUNDS.map((g) => h('button', { type: 'button', class: 'ground-pick', role: 'radio', title: g.label, 'aria-label': g.label, style: `--c:${g.id}`, onclick: () => { picked = g.id; refresh(); } }));
+  const list = h('div', { class: 'ground-list', role: 'radiogroup', 'aria-label': t('Ver sobre') });
+  const buttons = GROUNDS.map((g) => h('button', { type: 'button', class: 'ground-pick', role: 'radio', title: t(g.label), 'aria-label': t(g.label), style: `--c:${g.id}`, onclick: () => { picked = g.id; refresh(); } }));
   list.append(...buttons);
   list.addEventListener('keydown', (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -391,10 +465,10 @@ function buildGround() {
     next.focus();
   });
   const el = $('.ground');
-  el.append(h('span', { 'aria-hidden': 'true' }, 'Ver sobre'), list);
+  el.append(h('span', { 'aria-hidden': 'true' }, t('Ver sobre')), list);
   el.sync = () => GROUNDS.forEach((g, i) => {
     const on = g.id === ground();
-    buttons[i].hidden = g.id === DESK && st().background.transparent;
+    buttons[i].hidden = g.id === DESK && (view !== 'qr' || st().background.transparent);
     buttons[i].setAttribute('aria-checked', String(on));
     buttons[i].tabIndex = on ? 0 : -1;
   });
@@ -424,48 +498,78 @@ function showShots(views = []) {
     const k = ([128, 62, 150][i]) / Math.max(img.width, img.height);
     g.drawImage(full, 64 - (img.width * k) / 2, 64 - (img.height * k) / 2, img.width * k, img.height * k);
     return h('figure', { class: ok ? 'read' : 'missed' }, h('div', {}, shot, icon(ok ? 'check' : 'close')),
-      h('figcaption', {}, SHOTS[i], h('span', { class: 'sr' }, ok ? ': leu' : ': não leu')));
+      h('figcaption', {}, t(SHOTS[i]), h('span', { class: 'sr' }, `: ${t(ok ? 'leu' : 'não leu')}`)));
   }));
 }
 
 async function judge() {
   const id = ++testId;
   const current = () => id === testId;
-  if (!link.url || !scene) showShots();
-  if (!link.url) return showVerdict('vazio', [h('strong', {}, 'Este é só um exemplo. '), link.error ? 'Complete o link para gerar o seu.' : 'Cole o link para gerar o seu.']);
-  if (!scene) return showVerdict('falha', [h('strong', {}, 'Link longo demais. '), 'Um QR code guarda até uns 2.900 caracteres.']);
-  const style = st();
+  if (!content.text || !scene) showShots();
+  if (!content.text) {
+    const next = content.missing ? content.error : content.error ? t('Corrija o que está em destaque para gerar o seu.')
+      : t(state.kind === 'lista' ? 'Cole os links para gerar os seus.' : 'Cole o link para gerar o seu.');
+    return showVerdict('vazio', [h('strong', {}, `${t('Este é só um exemplo.')} `), next]);
+  }
+  if (!scene) return showVerdict('falha', [h('strong', {}, `${t('Conteúdo longo demais.')} `), t('Um QR code guarda até uns 2.900 caracteres.')]);
+  const style = styleNow();
+  const { text } = content;
   try {
     if (usesText(style)) await loadFont(style.frame.font);
-    const r = await testReading(style, link.url, ground());
+    const r = await testReading(style, text, ground());
     if (!current()) return;
     showShots(r.views);
-    if (r.level === 'boa') return showVerdict('boa', [h('strong', {}, 'Leitura boa. '), link.note ? 'Abre ' : 'Abre direto ', h('span', { title: link.url }, link.show.length > 64 ? `${link.show.slice(0, 63)}…` : link.show)]);
-    const title = r.level === 'falha' ? 'Não lê. ' : 'Leitura no limite. ';
+    if (r.level === 'boa') return showVerdict('boa', [h('strong', {}, `${t('Leitura boa.')} `), content.says]);
+    const title = `${t(r.level === 'falha' ? 'Não lê.' : 'Leitura no limite.')} `;
     const why = r.inverted ? 'Parte dos celulares não lê módulos claros em fundo escuro.' : r.pale ? 'As cores têm pouco contraste com este fundo.' : r.level === 'falha' ? 'O teste não conseguiu abrir este QR code.' : 'Pode falhar de longe, com pouca luz ou papel torto.';
-    showVerdict(r.level, [h('strong', {}, title), why]);
-    const fix = await findFix(style, link.url, ground(), current);
+    showVerdict(r.level, [h('strong', {}, title), t(why)]);
+    const fix = await findFix(style, text, ground(), current);
     if (!current() || !fix) return;
-    showVerdict(r.level, [h('strong', {}, title), fix.why], h('button', { type: 'button', class: 'btn', onclick: () => setStyle(fix.style) }, fix.label));
+    // O ajuste foi testado com o nome desta linha; a frase guardada continua com {nome}.
+    const apply = () => setStyle({ ...fix.style, frame: { ...fix.style.frame, text: st().frame.text } });
+    showVerdict(r.level, [h('strong', {}, title), t(fix.why)], h('button', { type: 'button', class: 'btn', onclick: apply }, t(fix.label)));
   } catch (e) {
-    if (current()) showVerdict('limite', ['O teste de leitura não rodou. Escaneie com o celular antes de usar.']);
+    if (current()) showVerdict('limite', [t('O teste de leitura não rodou. Escaneie com o celular antes de usar.')]);
     console.error(e);
   }
 }
 
 // ---------- saída ----------
 
-const cm = (v) => `${String(Math.ceil(v * 2) / 2).replace('.', ',')} cm`;
 const outUI = {};
+let making = null; // { stop } enquanto um lote é gerado
 
 function buildOut() {
   const pick = (label, options, get, set) => segmented({ label, options, get, set });
-  outUI.format = pick('Formato', Object.entries(FORMATS).map(([id, f]) => ({ id, label: f.label })), () => state.output.format, (format) => setOutput({ format }));
-  outUI.size = pick('Largura', SIZES.map((s) => ({ id: s, label: `${s} px` })), () => state.output.size, (size) => setOutput({ size }));
+  outUI.format = pick('Formato', Object.entries(FORMATS).map(([id, f]) => ({ id, label: f.label })), () => state.output.format, (format) => {
+    // Escolher a folha já mostra a folha; sair dela devolve a prévia comum.
+    if (format === 'a4') view = 'folha';
+    else if (view === 'folha') view = 'qr';
+    setOutput({ format });
+  });
+  outUI.size = pick('Largura em pixels', SIZES.map((s) => ({ id: s, label: String(s) })), () => state.output.size, (size) => setOutput({ size }));
+  outUI.sticker = pick('Largura em centímetros', STICKERS.map((s) => ({ id: s, label: String(s) })), () => state.output.sticker, (sticker) => setOutput({ sticker }));
   outUI.hint = h('p', { class: 'out-hint' });
-  outUI.copy = h('button', { type: 'button', class: 'btn', title: 'Copiar imagem', 'aria-label': 'Copiar imagem', onclick: copyImage }, icon('copy'), 'Copiar imagem');
+  outUI.copy = h('button', { type: 'button', class: 'btn btn-copy', title: t('Copiar imagem'), 'aria-label': t('Copiar imagem'), onclick: copyImage }, icon('copy'), t('Copiar imagem'));
+  outUI.stop = h('button', { type: 'button', class: 'btn', onclick: () => { making.stop = true; } }, t('Parar'));
   outUI.save = h('button', { type: 'button', class: 'btn-main', onclick: saveFile }, icon('download'), h('span'));
-  $('.out').append(outUI.format, outUI.size, h('div', { class: 'out-actions' }, outUI.copy, outUI.save), outUI.hint);
+  $('.out').append(outUI.format, outUI.size, outUI.sticker, h('div', { class: 'out-actions' }, outUI.copy, outUI.stop, outUI.save), outUI.hint);
+}
+
+function outHint(f, size) {
+  if (!scene) return '';
+  const least = t('Imprima com pelo menos {largura}.', { largura: cm(leastCm()) });
+  if (f.sheet) {
+    const { sticker } = state.output;
+    const { each, h: tall } = plan(sticker, scene.h / scene.w);
+    const count = Math.max(1, content.items?.length || 1);
+    const what = count > 1
+      ? t('Um de cada, {n} por folha, com marcas de corte.', { n: each })
+      : t('{n} por folha, de {largura} × {altura}, com marcas de corte.', { n: each, largura: number(sticker), altura: cm(tall) });
+    return `${what} ${sticker < leastCm() ? least : t('Imprima em tamanho real, sem ajustar à página.')}`;
+  }
+  if (!f.raster) return `${t(f.hint)} ${least}`;
+  return `${size} × ${Math.round((size * scene.h) / scene.w)} px. ${least} ${t('Impresso, fica nítido até {n} cm.', { n: printSize(size) })}`;
 }
 
 function syncOut() {
@@ -473,30 +577,66 @@ function syncOut() {
   const f = FORMATS[format];
   outUI.format.sync();
   outUI.size.sync();
+  outUI.sticker.sync();
   outUI.size.hidden = !f.raster;
-  const least = scene ? `Imprima com pelo menos ${cm(Math.max(2, scene.w * 0.05))}` : '';
-  const tall = scene ? Math.round((size * scene.h) / scene.w) : size;
-  outUI.hint.textContent = f.raster ? `${size} × ${tall} px. ${least}. Impresso, fica nítido até ${printSize(size)} cm.` : `${f.hint} ${least}.`;
-  outUI.save.lastChild.textContent = `Baixar ${f.label}`;
-  outUI.save.disabled = outUI.copy.disabled = !link.url || !scene;
+  outUI.sticker.hidden = !f.sheet;
+  outUI.hint.textContent = outHint(f, size);
+  const count = content.items?.length || 1;
+  outUI.save.lastChild.textContent = f.sheet ? t('Baixar folha') : count > 1 ? t('Baixar {n} em {formato}', { n: count, formato: f.label }) : t('Baixar {formato}', { formato: f.label });
+  outUI.save.disabled = outUI.copy.disabled = !content.text || !scene || Boolean(making);
+  outUI.copy.hidden = Boolean(making);
+  outUI.stop.hidden = !making;
 }
 
 async function freshScene() {
-  if (usesText(st())) await loadFont(st().frame.font);
-  return buildScene(st(), link.url, fontNow(st().frame.font));
+  const style = styleNow();
+  if (usesText(style)) await loadFont(style.frame.font);
+  return buildScene(style, content.text, fontNow(style.frame.font));
 }
 
 async function saveFile() {
-  const { format, size } = state.output;
+  const { format, size, sticker } = state.output;
   outUI.save.disabled = true;
   try {
-    const name = `${fileName(link.url)}.${format}`;
-    download(await exportFile(await freshScene(), format, size, link.url), name);
-    toast(`Baixado: ${name}`);
+    if (usesText(st())) await loadFont(st().frame.font);
+    const many = content.items?.length > 1;
+    if (many && !FORMATS[format].sheet) return await saveMany(content.items, format, size);
+    const name = `qr-${many ? t('lista') : content.file}${FORMATS[format].sheet ? `-${t('folha')}.pdf` : `.${format}`}`;
+    // O título fica no arquivo SVG. Senha de Wi-Fi e chave Pix não vão nele.
+    const title = many || content.text.startsWith('http') ? content.text : content.says;
+    download(FORMATS[format].sheet ? await exportSheet(sheetScenes(), sticker) : await exportFile(await freshScene(), format, size, title), name);
+    toast(t('Baixado: {arquivo}', { arquivo: name }));
   } catch (e) {
-    toast(`Não deu para gerar o arquivo. ${e.message}`);
+    toast(t('Não deu para gerar o arquivo. {motivo}', { motivo: e.message }));
   } finally {
     syncOut();
+  }
+}
+
+/** Gera e testa um por um, com o estilo do momento do clique, e entrega num ZIP. */
+async function saveMany(items, format, size) {
+  const [style, backdrop] = [st(), ground()];
+  const job = { stop: false };
+  making = job;
+  syncOut();
+  const files = [];
+  const weak = [];
+  try {
+    for (const [i, item] of items.entries()) {
+      outUI.save.lastChild.textContent = t('Gerando {i} de {n}', { i: i + 1, n: items.length });
+      await new Promise((ok) => { setTimeout(ok); });
+      if (job.stop) return toast(t('Parado. Nada foi baixado.'));
+      const own = styleFor(item, style);
+      const drawn = buildScene(own, item.url, fontNow(style.frame.font));
+      if (!drawn || (await testReading(own, item.url, backdrop)).level !== 'boa') weak.push(item.name);
+      if (drawn) files.push({ name: `${item.file}.${format}`, blob: await exportFile(drawn, format, size, item.url) });
+    }
+    const name = `qr-${t('lista')}.zip`;
+    download(await zip(files), name);
+    if (!weak.length) toast(t('Baixado: {arquivo}, com {n} QR codes. Todos passaram no teste de leitura.', { arquivo: name, n: files.length }));
+    else toast(t('Baixado: {arquivo}. Confira com o celular antes de usar: {nomes}.', { arquivo: name, nomes: weak.length > 4 ? `${weak.slice(0, 4).join(', ')}… (${weak.length})` : weak.join(', ') }), { label: t('Entendi'), run: () => {} });
+  } finally {
+    making = null;
   }
 }
 
@@ -505,22 +645,51 @@ async function copyImage() {
     // O Safari exige a promessa dentro do ClipboardItem.
     const blob = freshScene().then((s) => exportFile(s, 'png', 1000));
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-    toast('Imagem copiada');
+    toast(t('Imagem copiada'));
   } catch {
-    toast('O navegador não deixou copiar. Use o botão de baixar.');
+    toast(t('O navegador não deixou copiar. Use o botão de baixar.'));
   }
 }
 
-// ---------- link ----------
+// ---------- conteúdo ----------
 
-function applyLink(raw) {
-  link = readLink(raw);
-  const input = $('#link');
+let form = null;
+
+function readContent() {
+  content = buildContent(state.kind, valuesNow(), at);
+  if (content.items && at >= content.items.length) at = 0;
   const note = $('#link-note');
-  input.toggleAttribute('aria-invalid', Boolean(link.error));
-  note.classList.toggle('bad', Boolean(link.error));
-  note.textContent = link.error || link.note
-    || (link.url.length > 150 ? 'Link longo deixa o QR mais denso. Um endereço curto lê melhor em tamanho pequeno.' : '');
+  const bad = Boolean(content.error && !content.missing);
+  note.classList.toggle('bad', bad);
+  note.textContent = bad ? content.error : content.note;
+  form.sync(content);
+}
+
+/** Mostra os campos do tipo atual, preenchidos com o que estava guardado. */
+function showForm() {
+  form = askForm(state.kind, { all: valuesNow, get: (id) => valuesNow()[id], set: setValue });
+  $('.ask').replaceChildren(form);
+  $('.kinds').sync(state.kind);
+  readContent();
+}
+
+function pickKind(kind) {
+  if (kind === state.kind) return;
+  const text = phraseFor(kind);
+  at = 0;
+  setKind(kind);
+  // Só mexe no estilo, e no desfazer, quando a frase está à vista.
+  if (usesText(st()) && text !== st().frame.text) patch('frame', { text });
+  showForm();
+}
+
+/** Um link vai para Link; vários, um por linha, vão para Lista. */
+function takeText(text) {
+  const many = readList(text).items.length > 1;
+  pickKind(many ? 'lista' : 'link');
+  setValue(many ? 'rows' : 'url', many ? text : text.trim());
+  showForm();
+  form.focusFirst();
 }
 
 // ---------- montagem ----------
@@ -529,9 +698,11 @@ let frame = 0;
 function refresh() {
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => {
+    if (view === 'folha' && state.output.format !== 'a4') view = 'qr';
     paintPreview();
     panes[tab]?.sync();
     $('.ground').sync();
+    $('.views').sync();
     history.undo.disabled = !canUndo();
     history.redo.disabled = !canRedo();
     syncOut();
@@ -541,9 +712,9 @@ function refresh() {
 
 const history = {};
 function buildHistory() {
-  history.undo = h('button', { type: 'button', class: 'btn-icon', title: 'Desfazer (Ctrl+Z)', 'aria-label': 'Desfazer', onclick: undoStyle }, icon('undo'));
-  history.redo = h('button', { type: 'button', class: 'btn-icon', title: 'Refazer (Ctrl+Shift+Z)', 'aria-label': 'Refazer', onclick: redoStyle }, icon('redo'));
-  const reset = h('button', { type: 'button', class: 'btn-quiet', onclick: () => { setStyle(DEFAULT_STYLE); toast('Aparência zerada', { label: 'Desfazer', run: undoStyle }); } }, 'Recomeçar');
+  history.undo = h('button', { type: 'button', class: 'btn-icon', title: t('Desfazer (Ctrl+Z)'), 'aria-label': t('Desfazer'), onclick: undoStyle }, icon('undo'));
+  history.redo = h('button', { type: 'button', class: 'btn-icon', title: t('Refazer (Ctrl+Shift+Z)'), 'aria-label': t('Refazer'), onclick: redoStyle }, icon('redo'));
+  const reset = h('button', { type: 'button', class: 'btn-quiet', onclick: () => { setStyle(speak(DEFAULT_STYLE)); toast(t('Aparência zerada'), { label: t('Desfazer'), run: undoStyle }); } }, t('Recomeçar'));
   $('.history').append(history.undo, history.redo, reset);
 }
 
@@ -551,8 +722,6 @@ const typing = (el) => el?.matches?.('input[type=text], textarea');
 const imageIn = (data) => [...(data?.files || [])].find((f) => f.type.startsWith('image/'));
 
 function bindPage() {
-  const input = $('#link');
-  input.addEventListener('input', () => { applyLink(input.value); setLink(input.value); });
   addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || typing(e.target)) return;
     const key = e.key.toLowerCase();
@@ -562,13 +731,12 @@ function bindPage() {
   addEventListener('paste', (e) => {
     const file = imageIn(e.clipboardData);
     if (file) { e.preventDefault(); useLogoFile(file); return; }
-    if (typing(e.target)) return;
-    const text = e.clipboardData.getData('text/plain').trim();
-    if (!text) return;
-    input.value = text;
-    applyLink(text);
-    setLink(text);
-    input.focus();
+    const text = e.clipboardData.getData('text/plain');
+    // No campo de link, uma lista colada perderia as quebras de linha.
+    const listInLink = state.kind === 'link' && e.target.id === 'link' && readList(text).items.length > 1;
+    if (!text.trim() || (typing(e.target) && !listInLink)) return;
+    e.preventDefault();
+    takeText(text);
   });
   const drop = $('.drop');
   const dragging = (e) => e.dataTransfer?.types.includes('Files');
@@ -580,7 +748,8 @@ function bindPage() {
     e.preventDefault();
     drop.hidden = true;
     const file = e.dataTransfer.files[0];
-    if (file) useLogoFile(file);
+    if (/\.(csv|tsv|txt)$/i.test(file?.name)) file.text().then(takeText);
+    else if (file) useLogoFile(file);
   });
 }
 
@@ -592,12 +761,65 @@ function suggestedColors() {
   return [{ title: 'Da marca', colors: brand ? [brand] : [] }, { title: 'Da logo', colors: s.logo?.colors || [] }, { title: 'Neste QR', colors: [...new Set(used)] }];
 }
 
+// ---------- idioma e versão nova ----------
+
+function buildBrandLinks() {
+  const other = Object.keys(LANGS).find((id) => id !== getLang());
+  $('.brand-links').prepend(h('button', {
+    type: 'button', lang: other,
+    onclick: async () => {
+      try {
+        await setLangChoice(other);
+        location.reload();
+      } catch {
+        toast(t('O My QR foi fechado no terminal. Rode myqr de novo para trocar o idioma.'));
+      }
+    },
+  }, LANGS[other]));
+}
+
+const UPDATE = 'myqr --atualizar';
+async function lookForNews() {
+  const news = await fetch('/api/novidade').then((r) => r.json()).catch(() => ({}));
+  if (!news.version) return;
+  const command = getLang() === 'pt' ? UPDATE : 'myqr --update';
+  const box = h('div', { class: 'news', id: 'news', popover: 'auto', role: 'dialog', 'aria-label': t('Versão nova') },
+    h('p', {}, t('Para instalar, rode no terminal:')),
+    h('div', { class: 'news-command' }, h('code', {}, command), h('button', {
+      type: 'button', class: 'btn', onclick: () => navigator.clipboard.writeText(command).then(() => toast(t('Comando copiado'))).catch(() => {}),
+    }, t('Copiar'))),
+    h('div', { class: 'news-foot' }, h('a', { href: news.url, target: '_blank', rel: 'noopener' }, t('O que mudou')), h('button', {
+      type: 'button', onclick: () => { box.hidePopover(); open.remove(); fetch('/api/novidade', { method: 'PUT' }).catch(() => {}); },
+    }, t('Agora não'))));
+  const open = h('button', { type: 'button', class: 'news-open', popovertarget: 'news' }, t('Versão {versao} disponível', { versao: news.version }));
+  $('.brand-links').prepend(open);
+  document.body.append(box);
+  box.addEventListener('toggle', () => {
+    const a = open.getBoundingClientRect();
+    box.style.top = `${a.bottom + 8}px`;
+    box.style.left = `${Math.max(12, Math.min(a.left, innerWidth - box.offsetWidth - 12))}px`;
+  });
+}
+
+/** Os poucos textos que já vêm no HTML: data-t diz qual atributo traduzir, ou o conteúdo. */
+function translatePage() {
+  for (const el of document.querySelectorAll('[data-t]')) {
+    const attr = el.dataset.t;
+    if (attr) el.setAttribute(attr, t(el.getAttribute(attr)));
+    else el.textContent = t(el.textContent);
+  }
+}
+
 async function start() {
   for (const id of Object.keys(FONTS)) {
     document.fonts.add(new FontFace(`frase-${id}`, `url(/fonts/frase/${id}.ttf)`, { display: 'swap' }));
   }
-  buildTabs();
+  translatePage();
+  buildBrandLinks();
+  tabBar($('.kinds'), { label: 'O que o QR code guarda', items: Object.entries(KINDS).map(([id, k]) => ({ id, label: k.label })), panel: 'ask', select: pickKind });
+  tabBar($('.tabs'), { label: 'Partes do QR code', items: TABS, panel: 'pane', select: selectTab });
   buildGround();
+  buildViews();
   buildHistory();
   buildOut();
   bindPage();
@@ -605,24 +827,27 @@ async function start() {
   let warned = false;
   try {
     await load(() => {
-      if (!warned) toast('O My QR foi fechado no terminal. Você ainda pode baixar, mas os estilos não serão salvos.');
+      if (!warned) toast(t('O My QR foi fechado no terminal. Você ainda pode baixar, mas os estilos não serão salvos.'));
       warned = true;
     });
   } catch {
-    toast('Não consegui abrir seus estilos salvos. Rode myqr de novo no terminal.');
+    toast(t('Não consegui abrir seus estilos salvos. Rode myqr de novo no terminal.'));
   }
-  const input = $('#link');
   const given = new URLSearchParams(location.search).get('link');
   if (given) {
     window.history.replaceState(null, '', '/');
-    setLink(given);
+    setKind('link');
+    setValue('url', given);
   }
-  input.value = state.link;
-  applyLink(state.link);
-  subscribe(refresh);
+  showForm();
+  subscribe((what) => { if (what === 'content') readContent(); refresh(); });
+  if (state.output.format === 'a4') view = 'folha';
   selectTab('modelos');
   refresh();
-  if (!state.link) input.focus();
+  if (!content.text) form.focusFirst();
+  // A largura das letras só é certa com a fonte carregada.
+  document.fonts.load('800 20px Gabarito').then(refresh);
+  lookForNews();
 }
 
 start();

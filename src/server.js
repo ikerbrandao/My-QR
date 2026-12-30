@@ -3,6 +3,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pickLang } from '../web/js/i18n/index.js';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 const MAX_BODY = 24 * 1024 * 1024;
@@ -25,6 +26,13 @@ async function readData() {
     if (e.code === 'ENOENT') return '{}';
     throw e;
   }
+}
+
+/** A página sai no idioma escolhido no editor ou, na falta dele, no do navegador. */
+async function readPage(file, accept = '') {
+  const saved = await readData().then((d) => JSON.parse(d).lang).catch(() => null);
+  const lang = pickLang([saved, ...accept.split(',').map((s) => s.trim())]);
+  return (await fs.readFile(file, 'utf8')).replace('<html lang="pt">', `<html lang="${lang}">`);
 }
 
 let writing = Promise.resolve();
@@ -98,7 +106,7 @@ export function createServer({ version = '0', news = null } = {}) {
       const file = path.join(WEB, decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
       const type = TYPES[path.extname(file)];
       if (!file.startsWith(WEB + path.sep) || !type) return send(404, 'text/plain; charset=utf-8', 'Não encontrado');
-      return send(200, type, await fs.readFile(file));
+      return send(200, type, await (path.extname(file) === '.html' ? readPage(file, req.headers['accept-language']) : fs.readFile(file)));
     } catch (e) {
       if (res.headersSent || res.destroyed) return res.destroy();
       if (e.code === 'ENOENT' || e.code === 'EISDIR') return send(404, 'text/plain; charset=utf-8', 'Não encontrado');

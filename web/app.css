@@ -23,7 +23,7 @@
 [hidden] { display: none !important; }
 body, h1, h2, p, fieldset, legend { margin: 0; padding: 0; border: 0; }
 body { font: 400 15px/1.4 Gabarito, system-ui, sans-serif; color: var(--ink); background: var(--desk); }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -41,21 +41,44 @@ button:disabled { cursor: not-allowed; }
 
 /* Link: o começo do fluxo */
 
-.goal { grid-area: goal; padding: 20px 28px 22px; background: var(--mark); }
-.brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.goal { grid-area: goal; padding: 18px 28px 20px; background: var(--mark); }
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .goal h1 { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; line-height: 1; letter-spacing: -.01em; }
-.brand a { color: inherit; font-weight: 500; text-underline-offset: 3px; }
-.brand a:hover { text-decoration-thickness: 2px; }
-.goal label { display: block; margin-bottom: 8px; font-size: 24px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
-.goal input {
-  width: 100%; height: 52px; padding: 0 16px; font-size: 18px;
-  background: #fff; border: 2px solid var(--ink); border-radius: 8px;
-}
-.goal input::placeholder { color: #6b7277; }
-.goal input:focus { outline: 3px solid var(--ink); outline-offset: 0; }
-#link-note { font-size: 14px; }
+.brand-links { display: flex; align-items: center; gap: 16px; }
+.brand-links a, .brand-links button, .news-foot a, .news-foot button { padding: 0; border: 0; background: none; color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.brand-links a:hover, .brand-links button:hover, .news-foot a:hover, .news-foot button:hover { text-decoration-thickness: 2px; }
+.brand-links .news-open { padding: 3px 10px 4px; border-radius: 6px; background: var(--ink); color: #fff; text-decoration: none; }
+.kinds { display: flex; margin: 0 -11px 14px; }
+.kinds button { flex: 0 1 auto; height: 34px; padding: 0 11px; border: 0; border-radius: 6px; background: none; font-size: 16px; font-weight: 500; }
+.kinds button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.kinds button[aria-selected=true] { background: var(--ink); color: #fff; text-decoration: none; }
+.ask-title { display: block; margin-bottom: 8px; font-size: 24px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+.ask-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ask-fields .wide { grid-column: 1 / -1; }
+.ask input[type=text], .ask textarea { display: block; width: 100%; height: 52px; padding: 0 16px; font-size: 18px; background: #fff; border: 2px solid var(--ink); border-radius: 8px; }
+.ask textarea { height: 122px; padding: 12px 16px; font-size: 16px; line-height: 1.4; resize: none; white-space: pre; overflow: auto; }
+.ask input::placeholder, .ask textarea::placeholder { color: #6b7277; white-space: pre-wrap; }
+.ask input:focus, .ask textarea:focus { outline: 3px solid var(--ink); outline-offset: 0; }
+.ask [aria-invalid] { box-shadow: inset 0 -5px 0 var(--bad); }
+.ask-field { position: relative; }
+.ask-field label { position: absolute; top: 7px; left: 14px; right: 8px; font-size: 13px; line-height: 1.2; color: #4b5257; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ask .ask-field input { height: 50px; padding: 19px 12px 0; font-size: 17px; }
+.ask .seg legend { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.ask .seg-row { margin-top: 0; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
+.ask .seg input:checked + span { background: var(--ink); color: #fff; }
+.ask .toggle { margin-top: 2px; }
+.ask .toggle input { border-color: var(--ink); }
+.ask .toggle input:checked { background: var(--ink); }
+.ask .toggle input:checked::after { background: var(--mark); }
+#link-note { font-size: 14px; line-height: 1.35; }
 #link-note:not(:empty) { margin-top: 8px; }
 #link-note.bad { font-weight: 700; }
+
+.news { inset: auto; width: 320px; margin: 0; padding: 16px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); }
+.news-command { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 14px; padding: 5px 5px 5px 12px; border-radius: 6px; background: var(--tile); }
+.news-command code { font: 500 15px ui-monospace, Consolas, monospace; }
+.news-command .btn { height: 34px; padding: 0 12px; }
+.news-foot { display: flex; justify-content: space-between; }
 
 /* Controles */
 
@@ -171,7 +194,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 3px sol
 /* Prévia: a mesa vira o material onde o QR vai ser colado */
 
 .stage {
-  grid-area: stage; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0;
+  grid-area: stage; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; min-width: 0; min-height: 0;
   background: var(--ground, var(--desk)); color: var(--on); --on: var(--ink); transition: background-color .25s;
 }
 .stage.dark { --on: #fff; }
@@ -190,6 +213,22 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 3px sol
 .marks { fill: none; stroke: var(--on); stroke-width: 1.25px; vector-effect: non-scaling-stroke; }
 .stamp { animation: stamp .22s cubic-bezier(.2, .9, .3, 1); }
 @keyframes stamp { from { transform: scale(1.06); opacity: .4; } }
+
+/* Em uso: o mesmo QR no lugar onde ele vai parar */
+
+.place { width: 100%; height: 100%; min-height: 0; }
+.paper .place svg { display: block; max-width: none; max-height: none; }
+.place text { font-family: Gabarito, system-ui, sans-serif; }
+.paper svg[hidden], .place[hidden] { display: none; }
+.views { display: flex; align-items: center; gap: 10px 18px; min-height: 40px; padding: 0 24px 14px; }
+.views .seg legend { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.views .seg-row { margin: 0; background: #fff; color: var(--ink); border-color: var(--ink); }
+.views .seg span { height: 34px; padding: 0 12px; }
+.view-note { flex: 1; min-width: 0; font-size: 15px; line-height: 1.25; text-wrap: balance; }
+.view-note.bad { font-weight: 700; }
+.walk { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
+.walk span { min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.walk .btn-icon { width: 34px; height: 34px; color: var(--ink); font-size: 20px; line-height: 1; }
 
 /* O teste de leitura, à vista */
 
@@ -260,13 +299,15 @@ noscript { position: fixed; inset: 0; display: grid; place-items: center; backgr
   :root { --panel: 440px; }
   .tiles-font .tile { font-size: 14px; padding: 0 4px; }
   .goal { padding-inline: 22px; }
+  .kinds button { padding-inline: 9px; font-size: 15px; }
+  .kinds { margin-inline: -9px; }
   .pane { padding-inline: 22px; }
 }
 
 /* Notebook: a prévia fica com a altura que as faixas soltarem. */
 @media (max-width: 1400px) and (min-width: 1221px) {
-  .out .btn { width: 48px; padding: 0; font-size: 0; }
-  .out .btn .icon { font-size: 16px; }
+  .out .btn-copy { width: 48px; padding: 0; font-size: 0; }
+  .out .btn-copy .icon { font-size: 16px; }
 }
 
 @media (max-width: 1220px) and (min-width: 961px) {
@@ -279,6 +320,12 @@ noscript { position: fixed; inset: 0; display: grid; place-items: center; backgr
 }
 
 @media (max-height: 800px) and (min-width: 961px) {
+  .goal { padding-block: 14px 16px; }
+  .brand, .kinds { margin-bottom: 10px; }
+  .ask-title { font-size: 20px; margin-bottom: 6px; }
+  .ask textarea { height: 96px; }
+  .pane { padding-top: 18px; }
+  .views { padding-bottom: 10px; }
   .stage-top { padding-top: 12px; }
   .paper { padding-bottom: 8px; }
   .proof { min-height: 0; padding-block: 10px; }
@@ -299,6 +346,9 @@ noscript { position: fixed; inset: 0; display: grid; place-items: center; backgr
   .ground-list, .history { flex-direction: column; }
   .history .btn-quiet { display: none; }
   .paper { height: 32vh; padding: 8px 56px; }
+  .kinds { overflow-x: auto; }
+  .views { padding: 0 12px 10px; overflow-x: auto; }
+  .view-note { display: none; }
   .proof { min-height: 0; padding: 10px 16px; gap: 14px; }
   .verdict, .verdict strong { font-size: 15px; }
   .verdict strong { display: inline; }

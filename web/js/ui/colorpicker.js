@@ -1,4 +1,5 @@
 import { hexOfHsv, hsvOf, toHex } from '../color.js';
+import { t } from '../i18n/index.js';
 import { h, icon } from './dom.js';
 
 const BASIC = ['#000000', '#5b6166', '#ffffff', '#c4261d', '#e8590c', '#f5b014', '#26703a', '#046a83', '#12479c', '#5b1466', '#a3123f', '#4a2412'];
@@ -7,12 +8,12 @@ let open = null; // { get, set, anchor }
 let hsv = [0, 0, 0];
 
 const knob = h('div', { class: 'sv-knob' });
-const area = h('div', { class: 'sv', tabindex: '0', role: 'slider', 'aria-label': 'Intensidade e brilho da cor' }, knob);
-const hue = h('input', { type: 'range', class: 'hue', min: '0', max: '359', step: '1', 'aria-label': 'Matiz' });
-const hex = h('input', { type: 'text', class: 'hex', 'aria-label': 'Código da cor', maxlength: '7', spellcheck: 'false', autocomplete: 'off' });
-const dropper = 'EyeDropper' in window && h('button', { type: 'button', class: 'btn-icon', title: 'Pegar uma cor da tela', 'aria-label': 'Pegar uma cor da tela' }, icon('dropper'));
+const area = h('div', { class: 'sv', tabindex: '0', role: 'slider', 'aria-label': t('Intensidade e brilho da cor') }, knob);
+const hue = h('input', { type: 'range', class: 'hue', min: '0', max: '359', step: '1', 'aria-label': t('Matiz') });
+const hex = h('input', { type: 'text', class: 'hex', 'aria-label': t('Código da cor'), maxlength: '7', spellcheck: 'false', autocomplete: 'off' });
+const dropper = 'EyeDropper' in window && h('button', { type: 'button', class: 'btn-icon', title: t('Pegar uma cor da tela'), 'aria-label': t('Pegar uma cor da tela') }, icon('dropper'));
 const swatches = h('div', { class: 'swatches' });
-const pop = h('div', { class: 'picker', popover: 'auto', role: 'dialog', 'aria-label': 'Escolher cor' },
+const pop = h('div', { class: 'picker', popover: 'auto', role: 'dialog', 'aria-label': t('Escolher cor') },
   area, hue, h('div', { class: 'picker-row' }, hex, dropper), swatches);
 
 let sources = () => [];
@@ -91,8 +92,8 @@ function show(target) {
   hsv = hsvOf(target.get());
   paint();
   swatches.replaceChildren(...[...sources(), { title: 'Básicas', colors: BASIC }].filter((s) => s.colors.length).map((s) => h('div', { class: 'swatch-set' },
-    h('span', {}, s.title),
-    h('div', {}, s.colors.map((c) => h('button', { type: 'button', class: 'swatch', style: `--c:${c}`, title: c, 'aria-label': `Usar ${c}`, onclick: () => chooseHex(c) }))))));
+    h('span', {}, t(s.title)),
+    h('div', {}, s.colors.map((c) => h('button', { type: 'button', class: 'swatch', style: `--c:${c}`, title: c, 'aria-label': t('Usar {cor}', { cor: c }), onclick: () => chooseHex(c) }))))));
   if (!pop.isConnected) document.body.append(pop);
   pop.showPopover();
   target.anchor.setAttribute('aria-expanded', 'true');
@@ -107,7 +108,7 @@ function show(target) {
 export function colorField({ label, get, set }) {
   const code = h('span', { class: 'color-code' });
   const chip = h('span', { class: 'color-chip' });
-  const btn = h('button', { type: 'button', class: 'color-btn', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, chip, h('span', { class: 'color-text' }, h('span', {}, label), code));
+  const btn = h('button', { type: 'button', class: 'color-btn', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, chip, h('span', { class: 'color-text' }, h('span', {}, t(label)), code));
   let wasOpen = false;
   // O popover fecha no pointerdown; sem isto, clicar de novo no campo o reabriria.
   btn.addEventListener('pointerdown', () => { wasOpen = open?.anchor === btn; });

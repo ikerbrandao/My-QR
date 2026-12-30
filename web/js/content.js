@@ -7,7 +7,8 @@ import { readList } from './list.js';
 const digits = (s) => s.replace(/\D/g, '');
 const DDD = '(?:1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])';
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
-const need = (what) => ({ text: '', error: t('Falta {campo}.', { campo: t(what) }), missing: true });
+const need = (field, what) => ({ text: '', error: t('Falta {campo}.', { campo: t(what) }), missing: true, field });
+const wrong = (field, error) => ({ text: '', error, field });
 
 /** Telefone com código do país. Sem o +, um número brasileiro com DDD ganha o 55. */
 export function readPhone(raw) {
@@ -28,9 +29,9 @@ const phoneError = () => (getLang() === 'pt'
   : t('Escreva o telefone com + e o código do país.'));
 
 function whatsapp({ phone = '', message = '' }) {
-  if (!phone.trim()) return need('o telefone');
+  if (!phone.trim()) return need('phone', 'o telefone');
   const d = readPhone(phone);
-  if (!d) return { text: '', error: phoneError() };
+  if (!d) return wrong('phone', phoneError());
   const words = message.trim();
   return {
     text: `https://wa.me/${d}${words ? `?text=${encodeURIComponent(words)}` : ''}`,
@@ -115,22 +116,22 @@ export function pixCode({ key, name, city, amount = '', about = '', id = '***' }
 }
 
 function pix({ key = '', name = '', city = '', amount = '', about = '' }) {
-  if (!key.trim()) return need('a chave Pix');
+  if (!key.trim()) return need('key', 'a chave Pix');
   const k = readPixKey(key);
-  if (!k) return { text: '', error: t('Essa chave não confere. Vale CPF, CNPJ, celular com DDD, e-mail ou chave aleatória.') };
-  if (k.twin) return { text: '', error: t('Esse número vale como CPF e como celular. Escreva com pontos, se for CPF, ou com +55, se for celular.') };
+  if (!k) return wrong('key', t('Essa chave não confere. Vale CPF, CNPJ, celular com DDD, e-mail ou chave aleatória.'));
+  if (k.twin) return wrong('key', t('Esse número vale como CPF e como celular. Escreva com pontos, se for CPF, ou com +55, se for celular.'));
   const [who, where, what] = [plain(name), plain(city), plain(about)];
-  if (!who) return need('o nome de quem recebe');
-  if (!where) return need('a cidade');
+  if (!who) return need('name', 'o nome de quem recebe');
+  if (!where) return need('city', 'a cidade');
   const value = amount.trim() ? readMoney(amount) : '';
-  if (value === null) return { text: '', error: t('Não entendi o valor. Exemplo: 25,90') };
+  if (value === null) return wrong('amount', t('Não entendi o valor. Exemplo: 25,90'));
   const room = 99 - 18 - 4 - k.key.length - 4;
-  if (what.length > room) return { text: '', error: t('A descrição cabe em até {n} letras.', { n: room }) };
+  if (what.length > room) return wrong('about', t('A descrição cabe em até {n} letras.', { n: room }));
   const shortName = who.slice(0, 25).trim();
   const money = value && Number(value).toLocaleString(getLang() === 'pt' ? 'pt-BR' : 'en', { style: 'currency', currency: 'BRL' });
   return {
     text: pixCode({ key: k.key, name: shortName, city: where.slice(0, 15).trim(), amount: value, about: what }),
-    show: shortName, file: `pix-${slug(shortName)}`,
+    show: name.trim(), file: `pix-${slug(shortName)}`,
     says: money ? t('Pix de {valor} para {quem}.', { valor: money, quem: shortName }) : t('Pix para {quem}. Quem paga escolhe o valor.', { quem: shortName }),
     note: `${t('Chave: {tipo} {chave}.', { tipo: t(k.type), chave: showPixKey(k) })} ${t('Antes de divulgar, escaneie com o app do banco e confira quem recebe.')}`,
   };
@@ -142,10 +143,10 @@ const wifiSafe = (s) => s.replace(/([\\;,":])/g, '\\$1');
 
 function wifi({ ssid = '', password = '', security = 'WPA', hidden = false }) {
   const net = ssid.trim();
-  if (!net) return need('o nome da rede');
+  if (!net) return need('ssid', 'o nome da rede');
   const open = security === 'nopass';
-  if (!open && !password) return need('a senha');
-  if (security === 'WPA' && password.length < 8) return { text: '', error: t('A senha dessa rede tem pelo menos 8 caracteres.') };
+  if (!open && !password) return need('password', 'a senha');
+  if (security === 'WPA' && password.length < 8) return wrong('password', t('A senha dessa rede tem pelo menos 8 caracteres.'));
   return {
     text: `WIFI:T:${security};S:${wifiSafe(net)};${open ? '' : `P:${wifiSafe(password)};`}${hidden ? 'H:true;' : ''};`,
     show: net, file: `wifi-${slug(net)}`,
@@ -158,13 +159,13 @@ const cardSafe = (s) => s.trim().replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, 
 
 function contact({ name = '', company = '', role = '', phone = '', email = '', site = '' }) {
   const full = name.trim().replace(/\s+/g, ' ');
-  if (!full) return need('o nome');
-  if (![phone, email, site].some((v) => v.trim())) return need('um telefone, e-mail ou site');
+  if (!full) return need('name', 'o nome');
+  if (![phone, email, site].some((v) => v.trim())) return need('phone', 'um telefone, e-mail ou site');
   const d = phone.trim() ? readPhone(phone) : '';
-  if (d === null) return { text: '', error: phoneError() };
-  if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return { text: '', error: t('Esse e-mail parece incompleto.') };
+  if (d === null) return wrong('phone', phoneError());
+  if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return wrong('email', t('Esse e-mail parece incompleto.'));
   const web = site.trim() ? readLink(site) : null;
-  if (web?.error) return { text: '', error: web.error };
+  if (web?.error) return wrong('site', web.error);
   const cut = full.lastIndexOf(' ');
   const [first, last] = cut < 0 ? [full, ''] : [full.slice(0, cut), full.slice(cut + 1)];
   const lines = ['BEGIN:VCARD', 'VERSION:3.0', `N:${cardSafe(last)};${cardSafe(first)};;;`, `FN:${cardSafe(full)}`,
@@ -182,7 +183,7 @@ function link({ url = '' }) {
   const r = readLink(url);
   const show = r.show.length > 64 ? `${r.show.slice(0, 63)}…` : r.show;
   return {
-    text: r.url, show: r.show, error: r.error, file: slug(r.show.replace(/[?#].*$/, '')),
+    text: r.url, show: r.show, error: r.error, field: 'url', file: slug(r.show.replace(/[?#].*$/, '')),
     says: t(r.note ? 'Abre {site}' : 'Abre direto {site}', { site: show }),
     note: r.note || (r.url.length > 150 ? t('Link longo deixa o QR mais denso. Um endereço curto lê melhor em tamanho pequeno.') : ''),
   };
@@ -191,7 +192,7 @@ function link({ url = '' }) {
 function many({ rows = '' }, at = 0) {
   const { items, bad } = readList(rows);
   const skipped = bad.length ? t(bad.length === 1 ? 'A linha {linhas} ficou de fora: não achei um link nela.' : 'As linhas {linhas} ficaram de fora: não achei um link nelas.', { linhas: listed(bad) }) : '';
-  if (!items.length) return { text: '', items, error: skipped };
+  if (!items.length) return { text: '', items, error: skipped, field: 'rows' };
   const now = items[Math.min(at, items.length - 1)];
   return { ...link({ url: now.url }), items, item: now, note: skipped };
 }
@@ -199,22 +200,22 @@ const listed = (nums) => (nums.length > 6 ? `${nums.slice(0, 6).join(', ')}…` 
 
 export const KINDS = {
   link: {
-    label: 'Link', ask: 'Para onde o QR code leva?', call: 'Aponte a câmera', build: link,
+    label: 'Link', ask: 'Para onde o QR code leva?', call: 'Escaneie aqui', build: link,
     fields: [{ id: 'url', label: 'Link', placeholder: 'Cole o link do site', mode: 'url', big: true }],
   },
   whatsapp: {
-    label: 'WhatsApp', ask: 'Quem recebe a mensagem?', call: 'Chame no WhatsApp', icon: 'whatsapp', build: whatsapp,
+    label: 'WhatsApp', ask: 'Quem recebe a mensagem?', call: 'Chame no WhatsApp', build: whatsapp,
     fields: [{ id: 'phone', label: 'Telefone com DDD', mode: 'tel' }, { id: 'message', label: 'Mensagem pronta (opcional)', max: 300 }],
   },
   pix: {
-    label: 'Pix', ask: 'Quem recebe o Pix?', call: 'Pague com Pix', icon: 'pix', build: pix,
+    label: 'Pix', ask: 'Quem recebe o Pix?', call: 'Pague com Pix', build: pix,
     fields: [
       { id: 'key', label: 'Chave Pix', wide: true }, { id: 'name', label: 'Nome de quem recebe' }, { id: 'city', label: 'Cidade' },
       { id: 'amount', label: 'Valor (opcional)', mode: 'decimal' }, { id: 'about', label: 'Descrição (opcional)', max: 60 },
     ],
   },
   wifi: {
-    label: 'Wi-Fi', ask: 'Qual é a rede?', call: 'Conecte-se ao Wi-Fi', icon: 'wifi', build: wifi,
+    label: 'Wi-Fi', ask: 'Qual é a rede?', call: 'Conecte-se ao Wi-Fi', build: wifi,
     fields: [
       { id: 'ssid', label: 'Nome da rede', max: 32 }, { id: 'password', label: 'Senha', max: 63, when: (v) => v.security !== 'nopass' },
       { id: 'security', label: 'Segurança', wide: true, options: [{ id: 'WPA', label: 'WPA (a comum)' }, { id: 'WEP', label: 'WEP' }, { id: 'nopass', label: 'Sem senha' }] },
@@ -222,14 +223,14 @@ export const KINDS = {
     ],
   },
   contato: {
-    label: 'Contato', ask: 'De quem é o contato?', call: 'Salve o contato', icon: 'contato', build: contact,
+    label: 'Contato', ask: 'De quem é o contato?', call: 'Salve o contato', build: contact,
     fields: [
       { id: 'name', label: 'Nome' }, { id: 'phone', label: 'Telefone com DDD', mode: 'tel' }, { id: 'company', label: 'Empresa' }, { id: 'role', label: 'Cargo' },
       { id: 'email', label: 'E-mail', mode: 'email' }, { id: 'site', label: 'Site', mode: 'url', max: 300 },
     ],
   },
   lista: {
-    label: 'Lista', ask: 'Quais são os links?', call: 'Aponte a câmera', build: many,
+    label: 'Lista', ask: 'Quais são os links?', call: 'Escaneie aqui', build: many,
     fields: [{ id: 'rows', label: 'Links', rows: 5, wide: true, max: 200000, placeholder: 'Um link por linha. Ou cole duas colunas da planilha: nome e link.' }],
   },
 };

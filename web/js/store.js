@@ -1,4 +1,5 @@
-import { DEFAULT_STYLE, FIRST_STYLE, fillStyle } from './style.js';
+import { KINDS } from './content.js';
+import { DEFAULT_STYLE, FIRST_STYLE, fillStyle, speak } from './style.js';
 
 const listeners = new Set();
 let undo = [];
@@ -9,37 +10,53 @@ let saveTimer = 0;
 let onSaveError = () => {};
 
 export const state = {
-  link: '',
+  lang: null, // null enquanto a pessoa não escolhe: vale o do navegador
+  kind: 'link',
+  values: {}, // { link: { url }, pix: { key, name… } }
   style: DEFAULT_STYLE,
   saved: [], // { id, name, style }
-  output: { format: 'png', size: 2000 },
+  output: { format: 'png', size: 2000, sticker: 5 },
 };
 
 const emit = (what) => listeners.forEach((fn) => fn(what));
 export const subscribe = (fn) => listeners.add(fn);
 
-const payload = () => JSON.stringify({ versao: 1, link: state.link, style: state.style, saved: state.saved, output: state.output });
+const payload = () => JSON.stringify({ versao: 1, ...(state.lang && { lang: state.lang }), kind: state.kind, values: state.values, style: state.style, saved: state.saved, output: state.output });
 const put = (extra) => fetch('/api/dados', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: payload(), ...extra });
 
 function persist() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    saveTimer = 0;
-    try {
-      const r = await put();
-      if (!r.ok) throw new Error(r.status);
-    } catch {
-      onSaveError();
-    }
-  }, 500);
+  saveTimer = setTimeout(() => flush().catch(onSaveError), 500);
+}
+
+/** Grava já, e reclama se o My QR não estiver mais rodando no terminal. */
+async function flush() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  const r = await put();
+  if (!r.ok) throw new Error(r.status);
+}
+
+export async function setLangChoice(lang) {
+  const before = state.lang;
+  state.lang = lang;
+  try {
+    await flush();
+  } catch (e) {
+    state.lang = before;
+    throw e;
+  }
 }
 
 export async function load(onError) {
   onSaveError = onError;
   const r = await fetch('/api/dados');
   const d = await r.json();
-  if (typeof d.link === 'string') state.link = d.link;
-  state.style = d.style ? fillStyle(d.style) : FIRST_STYLE;
+  state.lang = d.lang || null;
+  if (KINDS[d.kind]) state.kind = d.kind;
+  if (d.values && typeof d.values === 'object') state.values = d.values;
+  else if (typeof d.link === 'string') state.values = { link: { url: d.link } }; // versões que só tinham link
+  state.style = d.style ? fillStyle(d.style) : speak(FIRST_STYLE);
   if (Array.isArray(d.saved)) state.saved = d.saved.map((s) => ({ ...s, style: fillStyle(s.style) }));
   if (d.output) state.output = { ...state.output, ...d.output };
   addEventListener('pagehide', () => {
@@ -47,10 +64,16 @@ export async function load(onError) {
   });
 }
 
-export function setLink(link) {
-  state.link = link;
+export function setKind(kind) {
+  state.kind = kind;
   persist();
-  emit('link');
+  emit('content');
+}
+
+export function setValue(field, value) {
+  state.values = { ...state.values, [state.kind]: { ...state.values[state.kind], [field]: value } };
+  persist();
+  emit('content');
 }
 
 export function setOutput(patch) {

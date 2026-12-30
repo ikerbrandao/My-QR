@@ -19,15 +19,15 @@ const isInverted = (style, surface) => luminance(style.body.color) > luminance(s
 
 export async function testReading(style, link, backdrop) {
   const scene = buildScene(style, link, fontNow(style.frame.font));
-  if (!scene) return { level: 'falha', passed: 0 };
+  if (!scene) return { level: 'falha', passed: 0, views: [] };
   const canvas = await toCanvas(scene, scene.w * TEST_SCALE, { background: backdrop });
   const img = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-  const { ok, passed } = await checkImage(img, readBarcodes, link);
+  const { ok, passed, views } = await checkImage(img, readBarcodes, link);
   const surface = style.background.transparent ? backdrop : style.background.color;
   const inverted = isInverted(style, surface);
   const pale = !inverted && isPale(style, surface);
   const level = passed === 0 ? 'falha' : ok && passed === 3 && !inverted && !pale ? 'boa' : 'limite';
-  return { level, passed, inverted, pale };
+  return { level, passed, inverted, pale, views };
 }
 
 /** Ajustes possíveis, do que menos muda o visual para o que mais muda. */

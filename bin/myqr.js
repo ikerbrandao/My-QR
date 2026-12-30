@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import { parseArgs } from 'node:util';
+import { banner } from '../src/banner.js';
 import { openBrowser } from '../src/open.js';
 import { createServer, dataDir, listen } from '../src/server.js';
 
@@ -57,9 +58,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 const address = (p) => `http://localhost:${p}/${positionals[0] ? `?link=${encodeURIComponent(positionals[0])}` : ''}`;
 
-async function show(url) {
+async function show(url, note) {
   const opened = !(values['nao-abrir'] || values['no-open']) && await openBrowser(url);
-  console.log(opened ? `\n  My QR aberto em ${url}` : `\n  Abra no navegador: ${url}`);
+  console.log(banner([`My QR ${version}`, `${opened ? 'Aberto no navegador:' : 'Abra no navegador:'} ${url}`, note]));
 }
 
 /** Já existe um My QR rodando nessa porta? */
@@ -73,16 +74,14 @@ async function alreadyRunning() {
 }
 
 if (await alreadyRunning()) {
-  await show(address(port));
-  console.log('  Ele já estava rodando em outro terminal.\n');
+  await show(address(port), 'Ele já estava rodando em outro terminal.');
 } else {
   const server = createServer({ version });
   const used = await listen(server, port).catch((e) => {
     console.error(`Não consegui abrir uma porta local: ${e.message}`);
     process.exit(1);
   });
-  await show(address(used));
-  console.log('  Para encerrar, aperte Ctrl+C.\n');
+  await show(address(used), 'Para encerrar, aperte Ctrl+C.');
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.on(signal, () => {
       server.close(() => process.exit(0));

@@ -27,25 +27,28 @@ export const fillStyle = (s) => {
 };
 const make = (s) => merge(DEFAULT_STYLE, s);
 
-/** Modelos prontos. Aplicar um deles nunca mexe no link nem na logo. */
+/**
+ * Modelos prontos. Aplicar um deles nunca mexe no link nem na logo.
+ * `wall` é só a cor de trás na galeria; não entra no QR.
+ */
 export const MODELS = [
-  { id: 'classico', label: 'Clássico', style: make({}) },
+  { id: 'classico', label: 'Clássico', wall: '#ffe53b', style: make({}) },
   {
-    id: 'safra', label: 'Safra',
+    id: 'safra', label: 'Safra', wall: '#26703a',
     style: make({
       body: { pattern: 'arredondado', color: '#6fae43', gradient: 'linear', color2: '#26703a', angle: 175 },
       eyes: { border: 'gota', center: 'arredondado', sameColor: false, borderColor: '#dd8a00', centerColor: '#dd8a00' },
     }),
   },
   {
-    id: 'azulejo', label: 'Azulejo',
+    id: 'azulejo', label: 'Azulejo', wall: '#8fbcf0',
     style: make({
       body: { pattern: 'petalas', color: '#12479c' },
       eyes: { border: 'flor', center: 'flor', sameColor: false, borderColor: '#12479c', centerColor: '#0c2f69' },
     }),
   },
   {
-    id: 'cafe', label: 'Cafezinho',
+    id: 'cafe', label: 'Cafezinho', wall: '#c9a77c',
     style: make({
       body: { pattern: 'fluido', color: '#4a2412' },
       eyes: { border: 'circulo', center: 'circulo', sameColor: true },
@@ -54,7 +57,7 @@ export const MODELS = [
     }),
   },
   {
-    id: 'feira', label: 'Feira',
+    id: 'feira', label: 'Feira', wall: '#ffb521',
     style: make({
       body: { pattern: 'mosaico', color: '#b3161b' },
       eyes: { border: 'recorte', center: 'recorte', sameColor: false, borderColor: '#b3161b', centerColor: '#0d5e3a' },
@@ -62,14 +65,14 @@ export const MODELS = [
     }),
   },
   {
-    id: 'mar', label: 'Beira-mar',
+    id: 'mar', label: 'Beira-mar', wall: '#7ecfd6',
     style: make({
       body: { pattern: 'linhas', color: '#046a83', gradient: 'linear', color2: '#0b2f5e', angle: 200 },
       eyes: { border: 'balao', center: 'balao', sameColor: true },
     }),
   },
   {
-    id: 'cinema', label: 'Sessão da tarde',
+    id: 'cinema', label: 'Sessão da tarde', wall: '#d5382e',
     style: make({
       body: { pattern: 'suave', color: '#1b1b1b' },
       eyes: { border: 'suave', center: 'suave', sameColor: false, borderColor: '#1b1b1b', centerColor: '#c4261d' },
@@ -77,7 +80,7 @@ export const MODELS = [
     }),
   },
   {
-    id: 'festa', label: 'Festa',
+    id: 'festa', label: 'Festa', wall: '#f7a8c4',
     style: make({
       body: { pattern: 'bolhas', color: '#a3123f', gradient: 'radial', color2: '#5b1466' },
       eyes: { border: 'selo', center: 'sol', sameColor: false, borderColor: '#5b1466', centerColor: '#a3123f' },
@@ -85,7 +88,7 @@ export const MODELS = [
     }),
   },
   {
-    id: 'rotulo', label: 'Rótulo',
+    id: 'rotulo', label: 'Rótulo', wall: '#e6d6b4',
     style: make({
       body: { pattern: 'pontos', color: '#14432f' },
       eyes: { border: 'circulo', center: 'circulo', sameColor: false, borderColor: '#14432f', centerColor: '#a8531c' },
@@ -93,3 +96,6 @@ export const MODELS = [
     }),
   },
 ];
+
+/** O que aparece na primeira vez, para a pessoa já ver do que a ferramenta é capaz. */
+export const FIRST_STYLE = MODELS.find((m) => m.id === 'safra').style;

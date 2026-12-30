@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { banner } from '../src/banner.js';
 import { createServer, listen } from '../src/server.js';
 
 let server;
@@ -81,4 +82,12 @@ test('comando: ajuda, versão e erro claro', async () => {
   assert.equal(bad.code, 1);
   assert.match(bad.text, /--ajuda/);
   assert.equal((await run('--porta', 'abc')).code, 1);
+});
+
+test('a marca do terminal só aparece onde há cores', () => {
+  const lines = ['My QR 1.0.0', 'Abra', 'Ctrl+C'];
+  assert.equal(banner(lines, { isTTY: false }), '\n  My QR 1.0.0\n  Abra\n  Ctrl+C\n');
+  const color = banner(lines, { isTTY: true, hasColors: () => true });
+  assert.match(color, /█/);
+  for (const l of lines) assert.ok(color.includes(l));
 });

@@ -1,4 +1,4 @@
-import { DEFAULT_STYLE, fillStyle } from './style.js';
+import { DEFAULT_STYLE, FIRST_STYLE, fillStyle } from './style.js';
 
 const listeners = new Set();
 let undo = [];
@@ -39,7 +39,7 @@ export async function load(onError) {
   const r = await fetch('/api/dados');
   const d = await r.json();
   if (typeof d.link === 'string') state.link = d.link;
-  if (d.style) state.style = fillStyle(d.style);
+  state.style = d.style ? fillStyle(d.style) : FIRST_STYLE;
   if (Array.isArray(d.saved)) state.saved = d.saved.map((s) => ({ ...s, style: fillStyle(s.style) }));
   if (d.output) state.output = { ...state.output, ...d.output };
   addEventListener('pagehide', () => {

@@ -14,16 +14,20 @@ import { findFix, testReading } from './reading.js';
 import { svgBody, toSVG } from './render/svg.js';
 import { canRedo, canUndo, load, patch, redoStyle, setLink, setOutput, setSaved, setStyle, state, subscribe, undoStyle } from './store.js';
 import { DEFAULT_STYLE, MODELS } from './style.js';
-import { contrast, darkenTo } from './color.js';
+import { contrast, darkenTo, hexOf, luminance, rgbOf } from './color.js';
 import { colorField, setColorSources } from './ui/colorpicker.js';
 import { block, group, segmented, slider, textField, tiles, toggle } from './ui/controls.js';
 import { h, icon } from './ui/dom.js';
 
 const $ = (s) => document.querySelector(s);
 const EXAMPLE = 'https://seusite.com.br';
-const SURFACES = [{ id: '#ffffff', label: 'Branco' }, { id: '#c9a77c', label: 'Kraft' }, { id: '#1c1c1c', label: 'Preto' }];
+const DESK = '#dfe3e5';
+const GROUNDS = [{ id: DESK, label: 'Mesa' }, { id: '#ffffff', label: 'Papel branco' }, { id: '#c9a77c', label: 'Papel kraft' }, { id: '#1c1c1c', label: 'Preto' }];
+const SHOTS = ['De perto', 'De longe', 'Torto e na sombra']; // na ordem de check.js
 
-let surface = SURFACES[0].id; // onde a pessoa pretende colar um QR transparente
+let picked = DESK;
+/** Onde o QR vai ser colado. Um QR transparente não tem mesa: o padrão dele é papel branco. */
+const ground = () => (state.style.background.transparent && picked === DESK ? '#ffffff' : picked);
 let link = { url: '', show: '' };
 let scene = null;
 
@@ -64,7 +68,7 @@ function frameArt(o) {
     ? o.draw({ S, u: S / 33, ink: '#000000', tint: '#ffffff', bg: '#ffffff', say: (w, hh) => rrect(-w * 0.36, -hh * 0.3, w * 0.72, hh * 0.6, hh * 0.3) })
     : { w: S, h: S, x: 0, y: 0, items: [{ path: rrect(0, 0, S, S, 0), fill: '#ffffff' }] };
   const side = Math.max(f.w, f.h);
-  return svg(`${(f.w - side) / 2} ${(f.h - side) / 2} ${side} ${side}`, svgBody({ items: [...f.items, { path: move(qr, f.x + 2, f.y + 2), fill: '#000000' }] }));
+  return svg(`${(f.w - side) / 2} ${(f.h - side) / 2} ${side} ${side}`, svgBody({ items: [...f.items, { path: move(qr, f.x + 2, f.y + 2), fill: '#9aa2a7' }] }));
 }
 
 // ---------- painéis ----------
@@ -107,10 +111,6 @@ function shapePane() {
     g.sync = inner.sync;
     return g;
   };
-  const surfaces = segmented({
-    label: 'Testar a leitura sobre', options: SURFACES, get: () => surface,
-    set: (v) => { surface = v; refresh(); },
-  });
   return block({ class: 'stack' },
     tiles({ title: 'Forma dos módulos', options: list(BODY, bodyArt), get: () => st().body.pattern, set: (v) => patch('body', { pattern: v }) }),
     section('Cor dos módulos',
@@ -121,7 +121,7 @@ function shapePane() {
     section('Fundo',
       toggle({ label: 'Fundo transparente', get: () => st().background.transparent, set: (v) => patch('background', { transparent: v }) }),
       block({ when: () => !st().background.transparent, class: 'row' }, color('Cor do fundo', 'background', 'color')),
-      block({ when: () => st().background.transparent }, surfaces),
+      block({ when: () => st().background.transparent }, h('p', { class: 'hint' }, 'Em “Ver sobre”, acima da prévia, escolha onde ele vai ser colado. O teste de leitura usa esse fundo.')),
       slider({ label: 'Margem em volta do código', min: 0, max: 6, step: 1, get: () => st().margin, set: (v) => setStyle({ ...st(), margin: v }, 'margin'), format: (v) => (v === 1 ? '1 módulo' : `${v} módulos`) })),
     section('Correção de erro',
       segmented({
@@ -158,7 +158,7 @@ async function useLogoFile(file) {
 /** Distribui as cores da logo: a mais escura nos módulos, outra nos cantos. */
 function dressLikeLogo() {
   const { logo, background } = st();
-  const bg = background.transparent ? surface : background.color;
+  const bg = background.transparent ? ground() : background.color;
   const byDark = [...logo.colors].sort((a, b) => contrast(b, bg) - contrast(a, bg));
   const main = darkenTo(byDark[0], bg, 4.5);
   const vivid = logo.colors.find((c) => c !== byDark[0]) || byDark[0];
@@ -225,6 +225,9 @@ function logoPane() {
   return block({ class: 'stack' }, upload, block({ when: () => Boolean(st().logo) }, settings), icons, removeIcon);
 }
 
+/** Cor de trás de um estilo salvo: um tom claro da cor principal dele. */
+const wash = (style) => hexOf(rgbOf(style.body.color).map((v) => v * 0.28 + 255 * 0.72));
+
 function modelsPane() {
   const art = (style) => {
     if (usesText(style) && !fontNow(style.frame.font)) loadFont(style.frame.font).then(() => queue(drawModels)).catch(() => {});
@@ -248,8 +251,8 @@ function modelsPane() {
   ready.append(readyGrid);
 
   let picks = []; // [botão, estilo], para marcar o que está em uso
-  const card = (label, style, onRemove) => {
-    const pick = h('button', { type: 'button', class: 'model-pick', html: art(style), 'aria-label': `Usar o estilo ${label}`, onclick: () => setStyle(style) });
+  const card = (label, style, wall, onRemove) => {
+    const pick = h('button', { type: 'button', class: 'model-pick', style: `--wall:${wall}`, html: art(style), 'aria-label': `Usar o estilo ${label}`, onclick: () => { setStyle(style); stamp(); } });
     picks.push([pick, JSON.stringify(style)]);
     return h('div', { class: 'model' }, pick, h('span', {}, label), onRemove && h('button', { type: 'button', class: 'model-del', title: `Apagar ${label}`, 'aria-label': `Apagar ${label}`, onclick: onRemove }, icon('close')));
   };
@@ -261,17 +264,17 @@ function modelsPane() {
   let drawn = '';
   function drawModels() {
     const { logo } = st();
-    const stamp = [target(), state.saved.map((s) => s.id).join(), logo && JSON.stringify([logo.name, logo.size, logo.gap, logo.clear, logo.color]), Object.keys(FONTS).filter(fontNow).join()].join('|');
-    if (stamp === drawn) return markCurrent();
-    drawn = stamp;
+    const seen = [target(), state.saved.map((s) => s.id).join(), logo && JSON.stringify([logo.name, logo.size, logo.gap, logo.clear, logo.color]), Object.keys(FONTS).filter(fontNow).join()].join('|');
+    if (seen === drawn) return markCurrent();
+    drawn = seen;
     picks = [];
     mine.style.order = state.saved.length ? '-1' : '';
-    mineGrid.replaceChildren(...state.saved.map((s) => card(s.name, s.style, () => {
+    mineGrid.replaceChildren(...state.saved.map((s) => card(s.name, s.style, wash(s.style), () => {
       const before = state.saved;
       setSaved(before.filter((x) => x.id !== s.id));
       toast(`“${s.name}” apagado`, { label: 'Desfazer', run: () => setSaved(before) });
     })));
-    readyGrid.replaceChildren(...MODELS.map((m) => card(m.label, withLogo(m.style))));
+    readyGrid.replaceChildren(...MODELS.map((m) => card(m.label, withLogo(m.style), m.wall)));
     return markCurrent();
   }
   const el = h('div', { class: 'stack' }, ready, mine);
@@ -347,8 +350,14 @@ function paintPreview() {
   const paper = $('.paper');
   paper.classList.toggle('example', !link.url || !scene);
   if (!scene) return;
-  el.setAttribute('viewBox', `0 0 ${scene.w} ${scene.h}`);
-  el.firstElementChild.innerHTML = svgBody({ items: scene.items.filter((it) => !it.image) });
+  const { w, h: tall } = scene;
+  const [gap, len] = [w * 0.014, w * 0.034];
+  const rim = gap + len;
+  el.setAttribute('viewBox', `${-rim} ${-rim} ${w + rim * 2} ${tall + rim * 2}`);
+  // Marcas de corte: mostram até onde vai o arquivo baixado.
+  el.querySelector('.marks').setAttribute('d', [[0, -1], [w, 1]].flatMap(([x, sx]) => [[0, -1], [tall, 1]]
+    .map(([y, sy]) => `M${x + sx * gap} ${y}h${sx * len}M${x} ${y + sy * gap}v${sy * len}`)).join(''));
+  el.querySelector('g').innerHTML = svgBody({ items: scene.items.filter((it) => !it.image) });
   const pic = scene.items.find((it) => it.image);
   const img = el.lastElementChild;
   if (pic) {
@@ -356,8 +365,39 @@ function paintPreview() {
     if (img.getAttribute('href') !== src) img.setAttribute('href', src);
     for (const [k, v] of Object.entries({ x: pic.x, y: pic.y, width: pic.w, height: pic.h })) img.setAttribute(k, v);
   } else img.removeAttribute('href');
-  paper.style.setProperty('--surface', style.background.transparent ? surface : 'transparent');
-  paper.classList.toggle('clear', style.background.transparent);
+  const stage = $('.stage');
+  stage.style.setProperty('--ground', ground());
+  stage.classList.toggle('dark', luminance(ground()) < 0.2);
+}
+
+/** Responde à escolha de um modelo: o QR novo assenta na mesa como um carimbo. */
+function stamp() {
+  const el = $('#preview');
+  el.classList.remove('stamp');
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('stamp')));
+}
+
+function buildGround() {
+  const list = h('div', { class: 'ground-list', role: 'radiogroup', 'aria-label': 'Ver sobre' });
+  const buttons = GROUNDS.map((g) => h('button', { type: 'button', class: 'ground-pick', role: 'radio', title: g.label, 'aria-label': g.label, style: `--c:${g.id}`, onclick: () => { picked = g.id; refresh(); } }));
+  list.append(...buttons);
+  list.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const open = buttons.filter((b) => !b.hidden);
+    const next = open[(open.indexOf(document.activeElement) + step + open.length) % open.length];
+    next.click();
+    next.focus();
+  });
+  const el = $('.ground');
+  el.append(h('span', { 'aria-hidden': 'true' }, 'Ver sobre'), list);
+  el.sync = () => GROUNDS.forEach((g, i) => {
+    const on = g.id === ground();
+    buttons[i].hidden = g.id === DESK && st().background.transparent;
+    buttons[i].setAttribute('aria-checked', String(on));
+    buttons[i].tabIndex = on ? 0 : -1;
+  });
 }
 
 // ---------- leitura ----------
@@ -370,21 +410,41 @@ function showVerdict(kind, text, action) {
   box.replaceChildren(...[mark && icon(mark), h('p', {}, ...text), action].filter(Boolean));
 }
 
+/** Mostra as três imagens que o leitor tentou abrir, com o resultado de cada uma. */
+function showShots(views = []) {
+  const box = $('.shots');
+  box.hidden = !views.length;
+  box.replaceChildren(...views.map(({ img, ok }, i) => {
+    const full = h('canvas', { width: img.width, height: img.height });
+    full.getContext('2d').putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
+    const shot = h('canvas', { width: 128, height: 128 });
+    const g = shot.getContext('2d');
+    g.fillStyle = i === 2 ? '#8d9194' : ground();
+    g.fillRect(0, 0, 128, 128);
+    const k = ([128, 62, 150][i]) / Math.max(img.width, img.height);
+    g.drawImage(full, 64 - (img.width * k) / 2, 64 - (img.height * k) / 2, img.width * k, img.height * k);
+    return h('figure', { class: ok ? 'read' : 'missed' }, h('div', {}, shot, icon(ok ? 'check' : 'close')),
+      h('figcaption', {}, SHOTS[i], h('span', { class: 'sr' }, ok ? ': leu' : ': não leu')));
+  }));
+}
+
 async function judge() {
   const id = ++testId;
   const current = () => id === testId;
-  if (!link.url) return showVerdict('vazio', [link.error ? 'Este é só um exemplo, até o link ficar completo.' : 'Este é só um exemplo. Cole o link para gerar o seu.']);
+  if (!link.url || !scene) showShots();
+  if (!link.url) return showVerdict('vazio', [h('strong', {}, 'Este é só um exemplo. '), link.error ? 'Complete o link para gerar o seu.' : 'Cole o link para gerar o seu.']);
   if (!scene) return showVerdict('falha', [h('strong', {}, 'Link longo demais. '), 'Um QR code guarda até uns 2.900 caracteres.']);
   const style = st();
   try {
     if (usesText(style)) await loadFont(style.frame.font);
-    const r = await testReading(style, link.url, surface);
+    const r = await testReading(style, link.url, ground());
     if (!current()) return;
+    showShots(r.views);
     if (r.level === 'boa') return showVerdict('boa', [h('strong', {}, 'Leitura boa. '), link.note ? 'Abre ' : 'Abre direto ', h('span', { title: link.url }, link.show.length > 64 ? `${link.show.slice(0, 63)}…` : link.show)]);
     const title = r.level === 'falha' ? 'Não lê. ' : 'Leitura no limite. ';
     const why = r.inverted ? 'Parte dos celulares não lê módulos claros em fundo escuro.' : r.pale ? 'As cores têm pouco contraste com este fundo.' : r.level === 'falha' ? 'O teste não conseguiu abrir este QR code.' : 'Pode falhar de longe, com pouca luz ou papel torto.';
     showVerdict(r.level, [h('strong', {}, title), why]);
-    const fix = await findFix(style, link.url, surface, current);
+    const fix = await findFix(style, link.url, ground(), current);
     if (!current() || !fix) return;
     showVerdict(r.level, [h('strong', {}, title), fix.why], h('button', { type: 'button', class: 'btn', onclick: () => setStyle(fix.style) }, fix.label));
   } catch (e) {
@@ -403,7 +463,7 @@ function buildOut() {
   outUI.format = pick('Formato', Object.entries(FORMATS).map(([id, f]) => ({ id, label: f.label })), () => state.output.format, (format) => setOutput({ format }));
   outUI.size = pick('Largura', SIZES.map((s) => ({ id: s, label: `${s} px` })), () => state.output.size, (size) => setOutput({ size }));
   outUI.hint = h('p', { class: 'out-hint' });
-  outUI.copy = h('button', { type: 'button', class: 'btn', onclick: copyImage }, icon('copy'), 'Copiar imagem');
+  outUI.copy = h('button', { type: 'button', class: 'btn', title: 'Copiar imagem', 'aria-label': 'Copiar imagem', onclick: copyImage }, icon('copy'), 'Copiar imagem');
   outUI.save = h('button', { type: 'button', class: 'btn-main', onclick: saveFile }, icon('download'), h('span'));
   $('.out').append(outUI.format, outUI.size, h('div', { class: 'out-actions' }, outUI.copy, outUI.save), outUI.hint);
 }
@@ -415,7 +475,8 @@ function syncOut() {
   outUI.size.sync();
   outUI.size.hidden = !f.raster;
   const least = scene ? `Imprima com pelo menos ${cm(Math.max(2, scene.w * 0.05))}` : '';
-  outUI.hint.textContent = f.raster ? `${least}. Nesta largura fica nítido até ${printSize(size)} cm.` : `${f.hint} ${least}.`;
+  const tall = scene ? Math.round((size * scene.h) / scene.w) : size;
+  outUI.hint.textContent = f.raster ? `${size} × ${tall} px. ${least}. Impresso, fica nítido até ${printSize(size)} cm.` : `${f.hint} ${least}.`;
   outUI.save.lastChild.textContent = `Baixar ${f.label}`;
   outUI.save.disabled = outUI.copy.disabled = !link.url || !scene;
 }
@@ -470,6 +531,7 @@ function refresh() {
   frame = requestAnimationFrame(() => {
     paintPreview();
     panes[tab]?.sync();
+    $('.ground').sync();
     history.undo.disabled = !canUndo();
     history.redo.disabled = !canRedo();
     syncOut();
@@ -535,6 +597,7 @@ async function start() {
     document.fonts.add(new FontFace(`frase-${id}`, `url(/fonts/frase/${id}.ttf)`, { display: 'swap' }));
   }
   buildTabs();
+  buildGround();
   buildHistory();
   buildOut();
   bindPage();

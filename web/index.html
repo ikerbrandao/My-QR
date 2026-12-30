@@ -12,7 +12,10 @@
 <body>
   <div class="app">
     <header class="goal">
-      <h1><img src="/icon.svg" alt="" width="26" height="26">My QR</h1>
+      <div class="brand">
+        <h1><img src="/icon.svg" alt="" width="30" height="30">My QR</h1>
+        <a href="https://github.com/ikerbrandao/My-QR" target="_blank" rel="noopener">GitHub</a>
+      </div>
       <label for="link">Para onde o QR code leva?</label>
       <input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole o link do site" aria-describedby="link-note">
       <p id="link-note" aria-live="polite"></p>
@@ -24,9 +27,15 @@
     </section>
 
     <main class="stage">
-      <div class="history"></div>
-      <div class="paper"><svg id="preview" role="img" aria-label="Prévia do QR code"><g></g><image preserveAspectRatio="none"/></svg></div>
-      <div class="verdict" role="status"></div>
+      <div class="stage-top">
+        <div class="ground"></div>
+        <div class="history"></div>
+      </div>
+      <div class="paper"><svg id="preview" role="img" aria-label="Prévia do QR code"><path class="marks"/><g></g><image preserveAspectRatio="none"/></svg></div>
+      <div class="proof">
+        <div class="verdict" role="status"></div>
+        <div class="shots" hidden></div>
+      </div>
     </main>
 
     <footer class="out" aria-label="Baixar"></footer>

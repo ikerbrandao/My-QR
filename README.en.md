@@ -120,6 +120,23 @@ Under the preview, pick **Poster**, **Card** or **Package** to see your QR code 
 
 **A4 sheet** fills the page with copies, or puts one of each item on your list, with marks to cut along.
 
+## Share, or carry on later
+
+On this computer there is nothing to do: open it again and everything is as you left it. For the rest, click **Share**.
+
+| You want | Click | What goes in the file |
+|---|---|---|
+| Someone else to use your look | **Download style** | Colors, shapes, frame with its text, and logo. Your content stays out |
+| To carry on at another computer | **Download everything** | The QR code as it is on screen and, if you like, the styles you saved |
+
+Both give you a `.myqr` file to send by email, chat or USB stick. To open it, drop it on the My QR page or name it in the terminal:
+
+```bash
+myqr anas-party.myqr
+```
+
+The style you received goes into **My styles**, and your link stays where it was. If you do not like it, click **Undo**.
+
 ## Which file to download
 
 | Format | Good for |

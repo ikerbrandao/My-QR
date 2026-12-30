@@ -191,6 +191,27 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 3px sol
 .save-form + .models:not(:empty) { margin-top: 16px; }
 @media (hover: none) { .model-del { opacity: 1; } }
 
+/* Compartilhar */
+
+.share {
+  position: fixed; inset: var(--top) var(--right) auto auto; width: 420px; max-height: calc(100dvh - var(--top) - 12px); margin: 0; padding: 0; overflow: auto;
+  border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink);
+}
+.share section { display: grid; gap: 6px; justify-items: start; padding: 20px 22px 22px; }
+.share section + section { border-top: 1px solid var(--line); }
+.share h2 { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.share p { color: var(--soft); }
+.share .btn, .share .save-form, .share .toggle { margin-top: 8px; }
+.share .save-form { width: 100%; }
+.share .save-form input { flex: 1; min-width: 0; }
+.share .save-form .btn { margin-top: 0; }
+.share .share-open { grid-template-columns: 1fr auto; gap: 2px 16px; align-items: center; border-top: 0; background: var(--mark); }
+.share .share-open p { color: inherit; }
+.share .share-open .btn { grid-area: 1 / 2 / 3 / 3; margin-top: 0; }
+.share .share-open .btn:hover { background: var(--ink); color: #fff; }
+.text-btn { justify-self: start; margin-top: 14px; padding: 0; border: 0; background: none; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.text-btn:hover { text-decoration-thickness: 2px; }
+
 /* Prévia: a mesa vira o material onde o QR vai ser colado */
 
 .stage {
@@ -207,7 +228,8 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 3px sol
 .stage :focus-visible { outline-color: var(--on); }
 .history { display: flex; justify-content: flex-end; gap: 6px; }
 .history .btn-icon { color: var(--ink); }
-.history .btn-quiet { color: inherit; padding-inline: 12px; margin-right: -12px; }
+.history .btn { color: var(--ink); }
+.history .btn-quiet { color: inherit; padding-inline: 12px; }
 .paper { display: grid; place-items: center; min-height: 0; padding: 4px 24px 16px; }
 .paper svg { width: 100%; height: 100%; max-width: 640px; max-height: 640px; }
 .marks { fill: none; stroke: var(--on); stroke-width: 1.25px; vector-effect: non-scaling-stroke; }
@@ -287,7 +309,7 @@ input.hue::-moz-range-track { height: 12px; border-radius: 6px; }
 .swatch { aspect-ratio: 1; padding: 0; border: 0; border-radius: 4px; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .2); }
 .swatch:hover { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--ink); }
 
-.toast { position: fixed; left: calc((100vw + var(--panel)) / 2); top: 20px; z-index: 5; display: flex; gap: 16px; align-items: center; width: max-content; max-width: min(520px, calc(100vw - var(--panel) - 32px)); padding: 12px 18px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 16px; opacity: 0; visibility: hidden; translate: -50% -8px; transition: opacity .15s, translate .15s, visibility .15s; }
+.toast { position: fixed; left: calc((100vw + var(--panel)) / 2); top: 68px; z-index: 5; display: flex; gap: 16px; align-items: center; width: max-content; max-width: min(520px, calc(100vw - var(--panel) - 32px)); padding: 12px 18px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 16px; opacity: 0; visibility: hidden; translate: -50% -8px; transition: opacity .15s, translate .15s, visibility .15s; }
 .toast.on { opacity: 1; visibility: visible; translate: -50% 0; }
 .toast button { padding: 0; border: 0; background: none; color: var(--mark); font-weight: 700; }
 .toast button:focus-visible { outline-color: var(--mark); }
@@ -319,6 +341,11 @@ noscript { position: fixed; inset: 0; display: grid; place-items: center; backgr
   .shots figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
 }
 
+@media (max-width: 1080px) {
+  .history .btn { width: 42px; padding: 0; font-size: 16px; }
+  .history .btn span:not(.icon) { display: none; }
+}
+
 @media (max-height: 800px) and (min-width: 961px) {
   .goal { padding-block: 14px 16px; }
   .brand, .kinds { margin-bottom: 10px; }
@@ -345,6 +372,7 @@ noscript { position: fixed; inset: 0; display: grid; place-items: center; backgr
   .ground > span { display: none; }
   .ground-list, .history { flex-direction: column; }
   .history .btn-quiet { display: none; }
+  .share { inset: auto 12px 12px; width: auto; max-width: 480px; max-height: calc(100dvh - 24px); margin-inline: auto; }
   .paper { height: 32vh; padding: 8px 56px; }
   .kinds { overflow-x: auto; }
   .views { padding: 0 12px 10px; overflow-x: auto; }

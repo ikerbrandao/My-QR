@@ -18,6 +18,7 @@ My QR ${version}: QR codes com a sua cara, que abrem direto o seu link.
 
   myqr                       abre o editor no navegador
   myqr https://meusite.com   abre já com o link preenchido
+  myqr estilo.myqr           abre um arquivo que você recebeu
 
 Opções
   -p, --porta <número>   porta local (padrão ${DEFAULT_PORT})
@@ -32,6 +33,7 @@ My QR ${version}: QR codes with your look that open your link directly.
 
   myqr                       opens the editor in the browser
   myqr https://mysite.com    opens with the link filled in
+  myqr style.myqr            opens a file someone sent you
 
 Options
   -p, --port <number>    local port (default ${DEFAULT_PORT})
@@ -95,7 +97,25 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   process.exit(1);
 }
 
-const address = (p) => `http://localhost:${p}/${positionals[0] ? `?link=${encodeURIComponent(positionals[0])}` : ''}`;
+const [given] = positionals;
+let file = null;
+if (/\.myqr$/i.test(given || '')) {
+  try {
+    file = fs.readFileSync(given);
+  } catch {
+    console.error(t('Não consegui abrir o arquivo {nome}.', { nome: given }));
+    process.exit(1);
+  }
+}
+
+/** Endereço da página. Um arquivo vai antes para o servidor, que o entrega a ela uma vez. */
+async function address(p) {
+  if (file) {
+    await fetch(`http://127.0.0.1:${p}/api/arquivo`, { method: 'PUT', body: file });
+    return `http://localhost:${p}/?abrir`;
+  }
+  return `http://localhost:${p}/${given ? `?link=${encodeURIComponent(given)}` : ''}`;
+}
 
 async function show(url, note) {
   const opened = !(values['nao-abrir'] || values['no-open']) && await openBrowser(url);
@@ -113,14 +133,14 @@ async function alreadyRunning() {
 }
 
 if (await alreadyRunning()) {
-  await show(address(port), t('Ele já estava rodando em outro terminal.'));
+  await show(await address(port), t('Ele já estava rodando em outro terminal.'));
 } else {
   const server = createServer({ version, news: { check: () => checkUpdate(version), hush } });
   const used = await listen(server, port).catch((e) => {
     console.error(t('Não consegui abrir uma porta local: {motivo}', { motivo: e.message }));
     process.exit(1);
   });
-  await show(address(used), t('Para encerrar, aperte Ctrl+C.'));
+  await show(await address(used), t('Para encerrar, aperte Ctrl+C.'));
   checkUpdate(version).then((next) => {
     if (next) console.log(`  ${t('Saiu a versão {versao}. Para instalar: myqr --atualizar', { versao: next.version })}\n`);
   }).catch(() => {});

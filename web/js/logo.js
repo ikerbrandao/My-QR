@@ -24,11 +24,24 @@ function pixels(img, w, h, crop = null) {
   return { canvas: c, image: g.getImageData(0, 0, c.width, c.height) };
 }
 
+/** Tira de um SVG o que não é desenho: scripts, animações e tudo o que vem de fora do arquivo. */
+export function stripSVG(svg) {
+  svg.querySelectorAll('script, foreignObject, iframe, animate, animateMotion, animateTransform, set').forEach((el) => el.remove());
+  for (const el of [svg, ...svg.querySelectorAll('*')]) {
+    for (const a of [...el.attributes]) {
+      const outside = /(^|:)href$/i.test(a.name) && !/^\s*(#|data:image\/)/i.test(a.value);
+      if (outside && el.localName === 'image') el.remove();
+      else if (outside || /^on/i.test(a.name)) el.removeAttribute(a.name);
+    }
+  }
+}
+
 /** Um SVG sem largura e altura abre com tamanho errado no canvas; usa o viewBox. */
 function sizeSVG(text) {
   const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
   const svg = doc.documentElement;
   if (svg.nodeName !== 'svg' || doc.querySelector('parsererror')) throw new Error(t('Esse SVG está com erro e não abre.'));
+  stripSVG(svg);
   const box = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
   const own = ['width', 'height'].map((k) => (/%$/.test(svg.getAttribute(k) || '%') ? 0 : parseFloat(svg.getAttribute(k))));
   let [w, h] = own[0] && own[1] ? own : [box[2] || 300, box[3] || 300];
@@ -109,6 +122,17 @@ export async function logoFromFile(file) {
     colors: palette(pixels(img, 120, Math.max(1, 120 / ratio), crop).image),
     clear: 'retangulo',
   };
+}
+
+/** Refaz a logo que veio num arquivo .myqr: a imagem passa pelo mesmo caminho de um envio comum. */
+export async function logoAgain({ src, icon, name, color, size, gap, clear }) {
+  let logo;
+  if (icon) logo = await logoFromIcon(icon, color);
+  else {
+    const blob = await (await fetch(src)).blob();
+    logo = await logoFromFile(new File([blob], name, { type: blob.type.split(';')[0] }));
+  }
+  return { ...logo, size, gap, clear: clear === 'contorno' && !logo.mask ? 'retangulo' : clear };
 }
 
 export async function logoFromIcon(id, color) {

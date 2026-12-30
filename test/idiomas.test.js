@@ -33,7 +33,7 @@ export function wordsInCode() {
   const add = (list) => { for (const w of list) if (/[A-Za-zÀ-ú]{2}/.test(w)) found.add(w); };
   // Num t(x === 'id' ? 'a' : 'b'), o que vem depois do === é um identificador.
   for (const m of code.matchAll(/(?<![\w.$])t\(/g)) add(literals(firstArg(code, m.index + 2).replace(/=== '[^']*'/g, '')));
-  for (const m of code.matchAll(/(?:\b(?:"?label"?|title|placeholder|ask|call|hint|why|where):\s*|(?:group|section|color|pick)\()(?:'([^']+)'|"([^"]+)")/g)) add([m[1] ?? m[2]]);
+  for (const m of code.matchAll(/(?:\b(?:"?label"?|title|placeholder|ask|call|takes|hint|why|where):\s*|(?:group|section|color|pick)\()(?:'([^']+)'|"([^"]+)")/g)) add([m[1] ?? m[2]]);
   for (const m of code.matchAll(/need\('\w+', '([^']+)'|key: [^,]+, type: '([^']+)'|frame: \{ style: '\w+', text: '([^']+)'/g)) add([m[1] ?? m[2] ?? m[3]]);
   for (const m of code.matchAll(/const (?:SHOTS|why) = [^;]*;/g)) add(literals(m[0].replace(/=== '[^']*'/g, '')));
   const page = fs.readFileSync(web('index.html'), 'utf8');

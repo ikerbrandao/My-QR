@@ -142,7 +142,7 @@ await fs.writeFile(web('js/qr/icons.js'), `// Gerado por scripts/vendor.mjs. Íc
 const ui = {
   undo: 'arrow-u-up-left', redo: 'arrow-u-up-right', trash: 'trash', copy: 'copy', download: 'download-simple',
   dropper: 'eyedropper', check: 'check', alert: 'warning', fail: 'x-circle', close: 'x', upload: 'upload-simple',
-  plus: 'plus', reset: 'arrow-counter-clockwise',
+  plus: 'plus', reset: 'arrow-counter-clockwise', share: 'share-network',
 };
 const uiOut = {};
 for (const [id, file] of Object.entries(ui)) {

@@ -24,6 +24,7 @@ npm test
 | `web/js/qr` | O desenho: módulos, cantos, molduras, ícones e a cena final |
 | `web/js/render` | A mesma cena em SVG, em canvas (PNG e JPG), em PDF e na folha A4 |
 | `web/js/check.js`, `web/js/reading.js` | O teste de leitura e a busca por um ajuste |
+| `web/js/share.js` | O arquivo `.myqr`: o que vai nele e o que é aceito ao abrir |
 | `web/js/places.js` | O cartaz, o cartão e a embalagem da prévia |
 | `web/js/i18n` | Os idiomas |
 | `web/js/ui`, `web/js/app.js` | A interface |

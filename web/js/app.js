@@ -3,7 +3,8 @@ import { fontNow, loadFont } from './fonts.js';
 import { KINDS, buildContent } from './content.js';
 import { LANGS, getLang, number, t } from './i18n/index.js';
 import { decodeText, readList } from './list.js';
-import { logoFromFile, logoFromIcon } from './logo.js';
+import { slug } from './link.js';
+import { logoAgain, logoFromFile, logoFromIcon } from './logo.js';
 import { BODY } from './qr/body.js';
 import { BORDER, CENTER } from './qr/eyes.js';
 import { FRAMES } from './qr/frames.js';
@@ -16,13 +17,15 @@ import { PLACES, drawPlace, drawSheet } from './places.js';
 import { findFix, testReading } from './reading.js';
 import { STICKERS, plan, sheets } from './render/sheet.js';
 import { svgBody, toSVG } from './render/svg.js';
-import { canRedo, canUndo, load, patch, redoStyle, setKind, setLangChoice, setOutput, setSaved, setStyle, setValue, state, subscribe, undoStyle } from './store.js';
+import { isShared, packStyle, packWork, readShared, sameStyle, updateCommand } from './share.js';
+import { canRedo, canUndo, load, openWork, patch, redoStyle, setKind, setLangChoice, setOutput, setSaved, setStyle, setValue, state, subscribe, undoStyle } from './store.js';
 import { DEFAULT_STYLE, MODELS, speak } from './style.js';
 import { contrast, darkenTo, hexOf, luminance, rgbOf } from './color.js';
 import { colorField, setColorSources } from './ui/colorpicker.js';
 import { block, group, segmented, slider, tabBar, textField, tiles, toggle } from './ui/controls.js';
 import { h, icon } from './ui/dom.js';
 import { askForm } from './ui/goal.js';
+import { shareButton } from './ui/share.js';
 import { zip } from './zip.js';
 
 const $ = (s) => document.querySelector(s);
@@ -276,12 +279,13 @@ function modelsPane() {
     nameInput.value = '';
     toast(t('Estilo “{nome}” salvo', { nome: name }));
   } }, nameInput, h('button', { type: 'submit', class: 'btn' }, t('Salvar estilo atual')));
-  mine.append(form, mineGrid);
+  mine.append(form, mineGrid, h('button', { type: 'button', class: 'text-btn', onclick: pickFile }, t('Abrir um estilo que recebi')));
   ready.append(readyGrid);
 
   let picks = []; // [botão, estilo], para marcar o que está em uso
-  const card = (label, style, wall, onRemove) => {
-    const pick = h('button', { type: 'button', class: 'model-pick', style: `--wall:${wall}`, html: art(style), 'aria-label': t('Usar o estilo {nome}', { nome: label }), onclick: () => { setStyle(style); stamp(); } });
+  // `apply` é lido no clique: a logo pode ter mudado depois que o cartão foi desenhado.
+  const card = (label, style, wall, { onRemove, apply = () => style } = {}) => {
+    const pick = h('button', { type: 'button', class: 'model-pick', style: `--wall:${wall}`, html: art(style), 'aria-label': t('Usar o estilo {nome}', { nome: label }), onclick: () => { setStyle(apply()); stamp(); } });
     picks.push([pick, JSON.stringify(style)]);
     return h('div', { class: 'model' }, pick, h('span', {}, label), onRemove && h('button', { type: 'button', class: 'model-del', title: t('Apagar {nome}', { nome: label }), 'aria-label': t('Apagar {nome}', { nome: label }), onclick: onRemove }, icon('close')));
   };
@@ -298,12 +302,15 @@ function modelsPane() {
     drawn = seen;
     picks = [];
     mine.style.order = state.saved.length ? '-1' : '';
-    mineGrid.replaceChildren(...state.saved.map((s) => card(s.name, s.style, wash(s.style), () => {
+    mineGrid.replaceChildren(...state.saved.map((s) => card(s.name, s.style, wash(s.style), { onRemove: () => {
       const before = state.saved;
       setSaved(before.filter((x) => x.id !== s.id));
       toast(t('“{nome}” apagado', { nome: s.name }), { label: t('Desfazer'), run: () => setSaved(before) });
-    })));
-    readyGrid.replaceChildren(...MODELS.map((m) => card(t(m.label), withLogo(speak(m.style)), m.wall)));
+    } })));
+    readyGrid.replaceChildren(...MODELS.map((m) => {
+      const apply = () => withLogo(speak(m.style));
+      return card(t(m.label), apply(), m.wall, { apply });
+    }));
     return markCurrent();
   }
   const el = h('div', { class: 'stack' }, ready, mine);
@@ -697,6 +704,78 @@ function takeText(text) {
   form.focusFirst();
 }
 
+// ---------- compartilhar ----------
+
+/** O nome do estilo na tela, se ele for um dos salvos ou dos prontos. */
+const styleName = () => state.saved.find((s) => sameStyle(s.style, st()))?.name
+  || t(MODELS.find((m) => sameStyle({ ...speak(m.style), logo: st().logo }, st()))?.label || '');
+
+function give(text, name) {
+  const file = `${name}.myqr`;
+  // Um tipo neutro: com o de JSON, há navegador que troca o final do nome.
+  download(new Blob([text], { type: 'application/octet-stream' }), file);
+  toast(t('Baixado: {arquivo}. Para abrir, solte na página do My QR.', { arquivo: file }), { label: t('Entendi'), run: () => {} });
+}
+
+function sendStyle(typed) {
+  const name = typed.trim() || t('Meu estilo');
+  give(packStyle(name, st()), slug(name) || t('estilo'));
+}
+
+function sendAll(withSaved) {
+  const name = content.items?.length > 1 ? t('lista') : content.text && content.file;
+  give(packWork({ ...state, saved: withSaved ? state.saved : [] }), name || t('meu-qr'));
+}
+
+const picker = h('input', { type: 'file', accept: '.myqr,.json,.txt', hidden: true, onchange: () => { if (picker.files[0]) openFile(picker.files[0]); picker.value = ''; } });
+const pickFile = () => picker.click();
+
+/** Abre um .myqr. O estilo recebido também fica em Meus estilos, para não se perder. */
+async function openShared(source) {
+  try {
+    const got = readShared(source);
+    let { lost } = got;
+    const added = [];
+    const kept = (style) => [...state.saved, ...added].find((x) => sameStyle(x.style, style))?.style;
+    const whole = async (style) => {
+      if (kept(style)) return kept(style);
+      try {
+        return { ...style, logo: style.logo && await logoAgain(style.logo) };
+      } catch {
+        lost = true;
+        return { ...style, logo: null };
+      }
+    };
+    const style = await whole(got.style);
+    for (const s of got.work ? got.saved : [got]) {
+      const own = await whole(s.style);
+      if (!kept(own)) added.push({ id: crypto.randomUUID(), name: s.name, style: own });
+    }
+    if (got.work) openWork({ ...got.work, style });
+    else setStyle(style);
+    if (added.length) setSaved([...added, ...state.saved]);
+    selectTab('modelos');
+    $('.pane').scrollTop = 0; // onde ficam Meus estilos
+    stamp();
+    const says = lost ? t('Aberto, mas falta uma parte que esta versão não conhece. Tente depois de {comando}.', { comando: updateCommand() })
+      : got.work ? t('Tudo aberto. É só continuar de onde parou.') : t('Estilo “{nome}” aberto e guardado em Meus estilos.', { nome: got.name });
+    toast(says, { label: t('Desfazer'), run: () => {
+      undoStyle();
+      setSaved(state.saved.filter((s) => !added.some((a) => a.id === s.id)));
+    } });
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+/** Um arquivo solto, colado ou escolhido: do My QR, uma lista de links ou a logo. */
+async function openFile(file) {
+  const ours = /\.(myqr|json)\b/i.test(file.name);
+  if (!ours && !/\.(csv|tsv|txt)$/i.test(file.name)) return useLogoFile(file);
+  const text = decodeText(await file.arrayBuffer());
+  return ours || isShared(text) ? openShared(text) : takeText(text);
+}
+
 // ---------- montagem ----------
 
 let frame = 0;
@@ -720,7 +799,9 @@ function buildHistory() {
   history.undo = h('button', { type: 'button', class: 'btn-icon', title: t('Desfazer (Ctrl+Z)'), 'aria-label': t('Desfazer'), onclick: undoStyle }, icon('undo'));
   history.redo = h('button', { type: 'button', class: 'btn-icon', title: t('Refazer (Ctrl+Shift+Z)'), 'aria-label': t('Refazer'), onclick: redoStyle }, icon('redo'));
   const reset = h('button', { type: 'button', class: 'btn-quiet', onclick: () => { setStyle(speak(DEFAULT_STYLE)); toast(t('Aparência zerada'), { label: t('Desfazer'), run: undoStyle }); } }, t('Recomeçar'));
-  $('.history').append(history.undo, history.redo, reset);
+  const share = shareButton({ now: () => ({ name: styleName(), takes: KINDS[state.kind].takes, saved: state.saved.length > 0 }), sendStyle, sendAll, pickFile });
+  document.body.append(picker);
+  $('.history').append(history.undo, history.redo, reset, share);
 }
 
 const typing = (el) => el?.matches?.('input[type=text], textarea');
@@ -734,9 +815,11 @@ function bindPage() {
     if (key === 'y') { e.preventDefault(); redoStyle(); }
   });
   addEventListener('paste', (e) => {
-    const file = imageIn(e.clipboardData);
-    if (file) { e.preventDefault(); useLogoFile(file); return; }
     const text = e.clipboardData.getData('text/plain');
+    const file = imageIn(e.clipboardData) || e.clipboardData.files[0];
+    // O Excel manda uma foto junto com as células, e aí vale o texto. O Finder manda o nome do arquivo.
+    if (file && (!text.trim() || text.trim() === file.name)) { e.preventDefault(); openFile(file); return; }
+    if (isShared(text)) { e.preventDefault(); openShared(text); return; }
     // No campo de link, uma lista colada perderia as quebras de linha.
     const listInLink = state.kind === 'link' && e.target.id === 'link' && readList(text).items.length > 1;
     if (!text.trim() || (typing(e.target) && !listInLink)) return;
@@ -745,16 +828,18 @@ function bindPage() {
   });
   const drop = $('.drop');
   const dragging = (e) => e.dataTransfer?.types.includes('Files');
-  addEventListener('dragenter', (e) => { if (dragging(e)) drop.hidden = false; });
+  addEventListener('dragenter', (e) => {
+    if (!dragging(e)) return;
+    drop.hidden = false;
+    $('#share').hidePopover();
+  });
   addEventListener('dragover', (e) => { if (dragging(e)) e.preventDefault(); });
   drop.addEventListener('dragleave', () => { drop.hidden = true; });
   addEventListener('drop', (e) => {
     if (!dragging(e)) return;
     e.preventDefault();
     drop.hidden = true;
-    const file = e.dataTransfer.files[0];
-    if (/\.(csv|tsv|txt)$/i.test(file?.name)) file.arrayBuffer().then((b) => takeText(decodeText(b)));
-    else if (file) useLogoFile(file);
+    if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]);
   });
 }
 
@@ -783,11 +868,10 @@ function buildBrandLinks() {
   }, LANGS[other]));
 }
 
-const UPDATE = 'myqr --atualizar';
 async function lookForNews() {
   const news = await fetch('/api/novidade').then((r) => r.json()).catch(() => ({}));
   if (!news.version) return;
-  const command = getLang() === 'pt' ? UPDATE : 'myqr --update';
+  const command = updateCommand();
   const box = h('div', { class: 'news', id: 'news', popover: 'auto', role: 'dialog', 'aria-label': t('Versão nova') },
     h('p', {}, t('Para instalar, rode no terminal:')),
     h('div', { class: 'news-command' }, h('code', {}, command), h('button', {
@@ -838,20 +922,30 @@ async function start() {
   } catch {
     toast(t('Não consegui abrir seus estilos salvos. Rode myqr de novo no terminal.'));
   }
-  const given = new URLSearchParams(location.search).get('link');
+  const asked = new URLSearchParams(location.search);
+  const given = asked.get('link');
+  if (location.search) window.history.replaceState(null, '', '/');
   if (given) {
-    window.history.replaceState(null, '', '/');
     setKind('link');
     setValue('url', given);
   }
   showForm();
-  subscribe((what) => { if (what === 'content') readContent(); refresh(); });
+  subscribe((what) => {
+    if (what === 'content') readContent();
+    if (what === 'work') {
+      at = 0;
+      if (state.output.format === 'a4') view = 'folha';
+      showForm();
+    }
+    refresh();
+  });
   if (state.output.format === 'a4') view = 'folha';
   selectTab('modelos');
   refresh();
   if (!content.text) form.focusFirst();
   // A largura das letras só é certa com a fonte carregada.
   document.fonts.load('800 20px Gabarito').then(refresh);
+  if (asked.has('abrir')) fetch('/api/arquivo').then((r) => r.text()).then((s) => s && openShared(s)).catch(() => {});
   lookForNews();
 }
 

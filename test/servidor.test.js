@@ -67,6 +67,13 @@ test('recusa outros sites', async () => {
   assert.equal((await call('/api/dados', { method: 'PUT', headers: { Origin: 'https://malicioso.com' }, body: '{}' })).status, 403);
 });
 
+test('entrega uma vez só o arquivo passado no comando', async () => {
+  assert.equal((await call('/api/arquivo', { method: 'PUT', headers: { Origin: 'https://malicioso.com' }, body: 'x' })).status, 403);
+  assert.equal((await call('/api/arquivo', { method: 'PUT', body: '{"nome":"maçã"}' })).status, 200);
+  assert.equal((await call('/api/arquivo')).text, '{"nome":"maçã"}');
+  assert.equal((await call('/api/arquivo')).text, '');
+});
+
 test('porta ocupada: usa a próxima', async () => {
   const other = createServer();
   const got = await listen(other, port);
@@ -85,6 +92,9 @@ test('comando: ajuda, versão e erro claro', async () => {
   assert.equal(bad.code, 1);
   assert.match(bad.text, /--ajuda/);
   assert.equal((await run('--porta', 'abc')).code, 1);
+  const gone = await run('sumiu.myqr');
+  assert.equal(gone.code, 1);
+  assert.match(gone.text, /sumiu\.myqr/);
 });
 
 test('a marca do terminal só aparece onde há cores', () => {

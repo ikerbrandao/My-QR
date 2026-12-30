@@ -202,22 +202,22 @@ const listed = (nums) => (nums.length > 6 ? `${nums.slice(0, 6).join(', ')}…` 
 
 export const KINDS = {
   link: {
-    label: 'Link', ask: 'Para onde o QR code leva?', call: 'Escaneie aqui', build: link,
+    label: 'Link', ask: 'Para onde o QR code leva?', call: 'Escaneie aqui', takes: 'o link', build: link,
     fields: [{ id: 'url', label: 'Link', placeholder: 'Cole o link do site', mode: 'url', big: true }],
   },
   whatsapp: {
-    label: 'WhatsApp', ask: 'Quem recebe a mensagem?', call: 'Chame no WhatsApp', build: whatsapp,
+    label: 'WhatsApp', ask: 'Quem recebe a mensagem?', call: 'Chame no WhatsApp', takes: 'o telefone e a mensagem', build: whatsapp,
     fields: [{ id: 'phone', label: 'Telefone com DDD', mode: 'tel' }, { id: 'message', label: 'Mensagem pronta (opcional)', max: 300 }],
   },
   pix: {
-    label: 'Pix', ask: 'Quem recebe o Pix?', call: 'Pague com Pix', build: pix,
+    label: 'Pix', ask: 'Quem recebe o Pix?', call: 'Pague com Pix', takes: 'a chave Pix e o nome de quem recebe', build: pix,
     fields: [
       { id: 'key', label: 'Chave Pix', wide: true }, { id: 'name', label: 'Nome de quem recebe' }, { id: 'city', label: 'Cidade' },
       { id: 'amount', label: 'Valor (opcional)', mode: 'decimal' }, { id: 'about', label: 'Descrição (opcional)', max: 60 },
     ],
   },
   wifi: {
-    label: 'Wi-Fi', ask: 'Qual é a rede?', call: 'Conecte-se ao Wi-Fi', build: wifi,
+    label: 'Wi-Fi', ask: 'Qual é a rede?', call: 'Conecte-se ao Wi-Fi', takes: 'o nome e a senha da rede', build: wifi,
     fields: [
       { id: 'ssid', label: 'Nome da rede', max: 32 }, { id: 'password', label: 'Senha', max: 63, when: (v) => v.security !== 'nopass' },
       { id: 'security', label: 'Segurança', wide: true, options: [{ id: 'WPA', label: 'WPA (a comum)' }, { id: 'WEP', label: 'WEP' }, { id: 'nopass', label: 'Sem senha' }] },
@@ -225,14 +225,14 @@ export const KINDS = {
     ],
   },
   contato: {
-    label: 'Contato', ask: 'De quem é o contato?', call: 'Salve o contato', build: contact,
+    label: 'Contato', ask: 'De quem é o contato?', call: 'Salve o contato', takes: 'os dados do contato', build: contact,
     fields: [
       { id: 'name', label: 'Nome' }, { id: 'phone', label: 'Telefone com DDD', mode: 'tel' }, { id: 'company', label: 'Empresa' }, { id: 'role', label: 'Cargo' },
       { id: 'email', label: 'E-mail', mode: 'email' }, { id: 'site', label: 'Site', mode: 'url', max: 300 },
     ],
   },
   lista: {
-    label: 'Lista', ask: 'Quais são os links?', call: 'Escaneie aqui', build: many,
+    label: 'Lista', ask: 'Quais são os links?', call: 'Escaneie aqui', takes: 'a lista de links', build: many,
     fields: [{ id: 'rows', label: 'Links', rows: 5, wide: true, max: 200000, placeholder: 'Um link por linha. Ou cole duas colunas da planilha: nome e link.' }],
   },
 };

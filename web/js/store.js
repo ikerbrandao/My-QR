@@ -88,6 +88,23 @@ export function setSaved(saved) {
   emit('saved');
 }
 
+/** Um passo do histórico. Com `all`, ele guarda também o conteúdo e o formato do arquivo. */
+const snapshot = (all) => ({ style: state.style, ...(all && { work: { kind: state.kind, values: state.values, output: state.output } }) });
+function remember(all) {
+  undo.push(snapshot(all));
+  if (undo.length > 100) undo.shift();
+}
+
+/** Abre um trabalho que veio num arquivo. Os conteúdos dos outros tipos ficam como estavam. */
+export function openWork({ kind, values, output, style }) {
+  remember(true);
+  redo = [];
+  lastTag = null;
+  Object.assign(state, { kind, output, style, values: { ...state.values, [kind]: values } });
+  persist();
+  emit('work');
+}
+
 /**
  * Troca o estilo e guarda o anterior no histórico. Mudanças seguidas com a mesma
  * `tag` (arrastar um controle, digitar a frase) viram um passo só no desfazer.
@@ -95,8 +112,7 @@ export function setSaved(saved) {
 export function setStyle(next, tag = null) {
   const now = Date.now();
   if (!tag || tag !== lastTag || now - lastAt > 900) {
-    undo.push(state.style);
-    if (undo.length > 100) undo.shift();
+    remember(false);
   }
   redo = [];
   [lastTag, lastAt] = [tag, now];
@@ -113,11 +129,12 @@ export function patch(group, values, tag) {
 
 function travel(from, to) {
   if (!from.length) return;
-  to.push(state.style);
-  state.style = from.pop();
+  const { style, work } = from.pop();
+  to.push(snapshot(Boolean(work)));
+  Object.assign(state, { style }, work);
   lastTag = null;
   persist();
-  emit('style');
+  emit(work ? 'work' : 'style');
 }
 export const undoStyle = () => travel(undo, redo);
 export const redoStyle = () => travel(redo, undo);

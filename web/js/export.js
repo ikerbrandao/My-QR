@@ -1,3 +1,4 @@
+import { stripSVG } from './logo.js';
 import { canvasBlob, loadImage, toCanvas } from './render/canvas.js';
 import { toPDF, toSheetPDF } from './render/pdf.js';
 import { PAPER, sheets } from './render/sheet.js';
@@ -36,10 +37,7 @@ function inlineVectorLogo(svg) {
     if (!m) continue;
     const logo = new DOMParser().parseFromString(decodeURIComponent(m[1]), 'image/svg+xml').documentElement;
     if (logo.nodeName !== 'svg') continue;
-    logo.querySelectorAll('script, foreignObject').forEach((el) => el.remove());
-    for (const el of [logo, ...logo.querySelectorAll('*')]) {
-      for (const a of [...el.attributes]) if (/^on/i.test(a.name)) el.removeAttribute(a.name);
-    }
+    stripSVG(logo);
     for (const k of ['x', 'y', 'width', 'height']) logo.setAttribute(k, image.getAttribute(k));
     image.replaceWith(doc.importNode(logo, true));
   }

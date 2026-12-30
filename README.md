@@ -122,6 +122,23 @@ Embaixo da prévia, escolha **Cartaz**, **Cartão** ou **Embalagem** para ver o 
 
 **Folha A4** enche a página de adesivos iguais, ou põe um de cada item da lista, com marcas para cortar.
 
+## Compartilhar e continuar depois
+
+Neste computador não é preciso fazer nada: ao abrir de novo, está tudo como você deixou. Para o resto, clique em **Compartilhar**.
+
+| Você quer | Clique em | O que vai no arquivo |
+|---|---|---|
+| Que outra pessoa use o seu visual | **Baixar estilo** | Cores, formas, moldura com a frase e logo. O seu conteúdo fica de fora |
+| Seguir o trabalho em outro computador | **Baixar tudo** | O QR code como está na tela e, se você quiser, os estilos que salvou |
+
+Os dois baixam um arquivo `.myqr`, que vai por e-mail, WhatsApp ou pendrive. Para abrir, solte-o na página do My QR ou passe o nome dele no terminal:
+
+```bash
+myqr festa-da-ana.myqr
+```
+
+O estilo recebido entra em **Meus estilos**, e o seu link continua no lugar. Se não gostar, clique em **Desfazer**.
+
 ## Qual arquivo baixar
 
 | Formato | Bom para |

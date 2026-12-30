@@ -66,6 +66,7 @@ function readBody(req) {
 
 /** `news` cuida do aviso de versão nova: { check, hush }. */
 export function createServer({ version = '0', news = null } = {}) {
+  let parcel = ''; // o arquivo passado no comando, até a página buscar
   const server = http.createServer(async (req, res) => {
     const send = (status, type, body) => {
       res.writeHead(status, {
@@ -96,6 +97,15 @@ export function createServer({ version = '0', news = null } = {}) {
           return json(200, { ok: true });
         }
         return json(405, { erro: 'método não permitido' });
+      }
+      if (pathname === '/api/arquivo') {
+        if (req.method === 'PUT') {
+          parcel = await readBody(req);
+          return json(200, { ok: true });
+        }
+        const text = parcel;
+        if (req.method === 'GET') parcel = '';
+        return send(200, 'text/plain; charset=utf-8', text);
       }
       if (pathname === '/api/novidade') {
         if (req.method === 'PUT') await news?.hush();

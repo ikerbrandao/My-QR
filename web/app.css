@@ -43,7 +43,8 @@ button:disabled { cursor: not-allowed; }
 
 .goal { grid-area: goal; padding: 18px 28px 20px; background: var(--mark); }
 .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.goal h1 { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; line-height: 1; letter-spacing: -.01em; }
+.goal h1 { line-height: 0; }
+.goal h1 img { width: 102px; height: auto; margin-bottom: -2px; }
 .brand-links { display: flex; align-items: center; gap: 16px; }
 .brand-links a, .brand-links button, .news-foot a, .news-foot button { padding: 0; border: 0; background: none; color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .brand-links a:hover, .brand-links button:hover, .news-foot a:hover, .news-foot button:hover { text-decoration-thickness: 2px; }

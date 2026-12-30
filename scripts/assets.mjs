@@ -22,10 +22,13 @@ async function draw(style) {
   return scene;
 }
 
+// Duas casas bastam nestes tamanhos e deixam o arquivo bem menor.
+const short = (svg) => svg.replace(/\d+\.\d{3,}/g, (v) => String(Math.round(v * 100) / 100));
+
 /** Encaixa a cena num quadrado, centrada. */
 function fit(scene, x, y, side) {
   const k = side / Math.max(scene.w, scene.h);
-  return `<g transform="translate(${(x + (side - scene.w * k) / 2).toFixed(2)} ${(y + (side - scene.h * k) / 2).toFixed(2)}) scale(${k.toFixed(4)})">${svgBody(scene)}</g>`;
+  return `<g transform="translate(${(x + (side - scene.w * k) / 2).toFixed(2)} ${(y + (side - scene.h * k) / 2).toFixed(2)}) scale(${k.toFixed(4)})">${short(svgBody(scene))}</g>`;
 }
 
 // ---------- faixa do topo ----------
@@ -36,21 +39,25 @@ const cast = [
   withIcon(model('azulejo').style, 'coracao', '#12479c'),
   model('festa').style,
   model('rotulo').style,
+  withIcon(model('mar').style, 'foto', '#0b2f5e'),
+  model('feira').style,
+  model('cinema').style,
 ];
-const STAY = 2.6; // segundos de cada estilo
+const STAY = 0.8; // segundos de cada estilo
 const scenes = [];
 for (const s of cast) scenes.push(await draw(s));
 
-const word = font('gabarito').getPath('My QR', 0, 0, 190);
-const b = word.getBoundingBox();
-const [W, H, QR] = [330 + 64 + (b.x2 - b.x1), 330, 330];
+// A marca escrita, com o Q no formato do canto de um QR code.
+const [, wide, word] = (await fs.readFile(new URL('../web/marca.svg', import.meta.url), 'utf8')).match(/viewBox="0 0 (\S+) \S+">(.*)<\/svg>/s);
+const [QR, GAP, SIZE] = [330, 62, 4.75];
+const [W, H] = [QR + GAP + wide * SIZE, QR];
 const share = 100 / cast.length;
 const css = `.q{visibility:hidden;transform-origin:${QR / 2}px ${H / 2}px;animation:q ${STAY * cast.length}s infinite}`
-  + `@keyframes q{0%{visibility:visible;transform:scale(1.05)}${(share * 0.07).toFixed(2)}%{transform:none}${(share - 0.01).toFixed(2)}%{visibility:visible}${share}%,100%{visibility:hidden}}`
+  + `@keyframes q{0%{visibility:visible;transform:scale(1.05)}${(share * 0.2).toFixed(2)}%{transform:none}${(share - 0.01).toFixed(2)}%{visibility:visible}${share}%,100%{visibility:hidden}}`
   + '@media(prefers-reduced-motion){.q{animation:none}.q:first-of-type{visibility:visible}}';
 const banner = (ink) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H}" role="img" aria-label="My QR"><title>My QR</title><style>${css}</style>`
   + scenes.map((s, i) => `<g class="q" style="animation-delay:${(i * STAY).toFixed(1)}s">${fit(s, 0, 0, QR)}</g>`).join('')
-  + `<path fill="${ink}" transform="translate(${(QR + 64 - b.x1).toFixed(1)} ${(H / 2 - (b.y1 + b.y2) / 2).toFixed(1)})" d="${word.toPathData(1)}"/></svg>`;
+  + `<g fill="${ink}" transform="translate(${QR + GAP} ${(H - 28 * SIZE) / 2}) scale(${SIZE})">${word}</g></svg>`;
 await fs.writeFile(out('banner-light.svg'), banner('#000'));
 await fs.writeFile(out('banner-dark.svg'), banner('#fff'));
 

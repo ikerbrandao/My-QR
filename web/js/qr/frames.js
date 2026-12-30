@@ -15,7 +15,7 @@ const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)
 /** Tom de sombra da fita. Em cor quase preta, clareia: escurecer sumiria com a dobra. */
 function shade(hex, k) {
   const rgb = channels(hex);
-  const dark = Math.max(...rgb) < 70;
+  const dark = Math.max(...rgb) < 48;
   const mix = dark ? (v) => v + (255 - v) * (k === 'aba' ? 0.3 : 0.14) : (v) => v * (k === 'aba' ? 0.72 : 0.42);
   return '#' + rgb.map((v) => Math.round(mix(v)).toString(16).padStart(2, '0')).join('');
 }
@@ -272,7 +272,7 @@ function round({ S, u, ink, tint, bg, say }) {
   const bent = text && map(text, (x, y) => [R + Math.sin(x / mid) * (mid + y), R + Math.cos(x / mid) * (mid + y)]);
   return {
     w: R * 2, h: R * 2, x: R - S / 2, y: R - S / 2,
-    disc: inner - 0.9 * u,
+    disc: { x: R, y: R, r: inner - 0.9 * u },
     items: [
       ...fillBg(bg, hole),
       { path: [...circle(R, R, R), ...hole], fill: ink },
@@ -281,6 +281,54 @@ function round({ S, u, ink, tint, bg, say }) {
   };
 }
 
+/** Olho de QR em miniatura, para a pílula com ícone. */
+function badge(x, y, r, disc, ink) {
+  const k = r * 0.2;
+  const eye = (cx, cy) => [...rrect(cx - 1.5 * k, cy - 1.5 * k, 3 * k, 3 * k, 0.5 * k), ...rrect(cx - 0.8 * k, cy - 0.8 * k, 1.6 * k, 1.6 * k, 0.2 * k)];
+  const d = 1.9 * k;
+  return [
+    { path: circle(x, y, r), fill: disc },
+    { path: [...eye(x - d, y - d), ...eye(x + d, y - d), ...eye(x - d, y + d), ...rrect(x + 0.6 * k, y + 0.6 * k, 1.2 * k, 1.2 * k, 0), ...rrect(x + 2.1 * k, y + 2.1 * k, 1.2 * k, 1.2 * k, 0)], fill: ink },
+  ];
+}
+
+/**
+ * Frase separada do QR. `ring` põe a borda em volta do código; `box` é o que
+ * segura a frase: 'barra', 'pilula', 'icone' ou null para a frase sem fundo.
+ */
+function detached({ atTop = false, ring = true, box = 'barra' }) {
+  return ({ S, u, ink, tint, bg, say }) => {
+    const t = ring ? 1.2 * u : 0;
+    const icon = box === 'icone';
+    const text = say(S * (icon ? 0.66 : 0.86), box ? 3.3 * u : 3.8 * u);
+    const [gap, tall] = text ? [box ? 1.2 * u : 1.6 * u, box ? 6 * u : 4.6 * u] : [0, 0];
+    const W = S + 2 * t;
+    const y = atTop ? tall + gap : 0;
+    const by = atTop ? 0 : W + gap;
+    const hole = rrect(t, y + t, S, S, ring ? 1.4 * u : 0);
+    const items = [...fillBg(bg, hole)];
+    if (ring) items.push({ path: [...rrect(0, y, W, W, 2.4 * u), ...hole], fill: ink });
+    if (text && box) items.push({ path: rrect(0, by, W, tall, box === 'barra' ? 1 * u : tall / 2), fill: ink });
+    if (text && icon) items.push(...badge(tall / 2, by + tall / 2, tall / 2 - 0.6 * u, tint, ink));
+    items.push(...put(text, icon ? (W + tall * 0.8) / 2 : W / 2, by + tall / 2, box ? tint : ink));
+    return { w: W, h: W + gap + tall, x: t, y: y + t, items };
+  };
+}
+
+/** Círculo de borda fina com a frase reta embaixo. */
+function roundCaption({ S, u, ink, bg, say }) {
+  const inner = (S / 2) * Math.SQRT2 * 0.985;
+  const R = inner + 0.8 * u;
+  const text = say(R * 1.7, 4.4 * u);
+  const hole = circle(R, R, inner);
+  return {
+    w: R * 2, h: R * 2 + (text ? 7 * u : 0), x: R - S / 2, y: R - S / 2,
+    disc: { x: R, y: R, r: inner - 0.7 * u },
+    items: [...fillBg(bg, hole), { path: [...circle(R, R, R), ...hole], fill: ink }, ...put(text, R, R * 2 + 4.3 * u, ink)],
+  };
+}
+
+// `text`: aceita frase. `loose`: a frase não tem fundo e usa a cor da moldura.
 export const FRAMES = {
   nenhuma: { label: 'Sem moldura', text: false },
   borda: { label: 'Borda', text: false, draw: border },
@@ -290,9 +338,18 @@ export const FRAMES = {
   balaoTopo: { label: 'Balão em cima', text: true, draw: balloon(true) },
   fita: { label: 'Fita embaixo', text: true, draw: ribbon(false) },
   fitaTopo: { label: 'Fita em cima', text: true, draw: ribbon(true) },
+  pilula: { label: 'Pílula', text: true, draw: detached({ box: 'pilula' }) },
+  pilulaIcone: { label: 'Pílula com ícone', text: true, draw: detached({ box: 'icone' }) },
+  barra: { label: 'Barra embaixo', text: true, draw: detached({}) },
+  barraTopo: { label: 'Barra em cima', text: true, draw: detached({ atTop: true }) },
+  tarja: { label: 'Tarja embaixo, sem borda', text: true, draw: detached({ ring: false }) },
+  tarjaTopo: { label: 'Tarja em cima, sem borda', text: true, draw: detached({ ring: false, atTop: true }) },
+  legenda: { label: 'Frase solta embaixo', text: true, loose: true, draw: detached({ box: null }) },
+  legendaTopo: { label: 'Frase solta em cima', text: true, loose: true, draw: detached({ box: null, atTop: true }) },
+  redonda: { label: 'Redonda', text: true, draw: round },
+  redondaLegenda: { label: 'Redonda com frase embaixo', text: true, loose: true, draw: roundCaption },
   celular: { label: 'Celular', text: true, draw: phone },
   claquete: { label: 'Claquete', text: true, draw: clapper },
-  redonda: { label: 'Redonda', text: true, draw: round },
   sacola: { label: 'Sacola', text: true, draw: bag },
   prancheta: { label: 'Prancheta', text: true, draw: clipboard },
   placa: { label: 'Placa pendurada', text: true, draw: sign },

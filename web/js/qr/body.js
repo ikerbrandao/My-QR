@@ -48,7 +48,7 @@ const each = (shape) => (on, n) => {
   return path;
 };
 const stamp = (unit) => each((cx, cy) => move(unit, cx, cy));
-const traced = (corner) => (on, n) => drawLoops(outline(on, n), corner);
+const traced = (corner, tip) => (on, n) => drawLoops(outline(on, n), corner, tip);
 
 /** Junta vizinhos de uma linha (ou coluna) numa barra só. */
 const bars = (vertical, thick, ends) => (on, n) => {
@@ -67,15 +67,28 @@ const bars = (vertical, thick, ends) => (on, n) => {
 };
 
 // from/to dos cantos convexos: 3→0 cima-esq, 0→1 cima-dir, 1→2 baixo-dir, 2→3 baixo-esq.
-const leafCorner = (v) => (v.convex && (v.to === 0 || v.to === 2) ? [0.5] : [0]);
+const leafCorner = (v) => (v.convex && (v.to === 1 || v.to === 3) ? [0.5] : [0]);
+const lensCorner = (v) => {
+  if (!v.convex || v.to === 0 || v.to === 2) return [0];
+  return [v.opens || v.closes ? 0.94 : 0.4];
+};
+
+const swallowtail = (P) => [['L', ...P(0, 0)], ['L', ...P(0.5, 0.36)], ['L', ...P(1, 0)]];
+const wave = (P) => [
+  ['L', ...P(0, 0.95)], ['C', ...P(0, 0.4), ...P(0.45, 0), ...P(1, 0)],
+  ['C', ...P(0.74, 0.12), ...P(0.74, 0.44), ...P(1, 0.62)],
+];
 
 export const BODY = {
   quadrado: { label: 'Quadrado', draw: traced(() => [0]) },
   arredondado: { label: 'Arredondado', draw: traced((v) => [v.convex ? 0.5 : 0]) },
   fluido: { label: 'Fluido', draw: traced(() => [0.5]) },
   suave: { label: 'Quinas suaves', draw: traced((v) => [v.convex ? 0.25 : 0]) },
-  chanfrado: { label: 'Chanfrado', draw: traced((v) => [v.convex ? 0.4 : 0, 'cut']) },
+  chanfrado: { label: 'Chanfrado', draw: traced((v) => [v.convex ? 0.5 : 0, 'cut']) },
   folha: { label: 'Folha', draw: traced(leafCorner) },
+  elipse: { label: 'Elipse', draw: traced(lensCorner) },
+  bandeirola: { label: 'Bandeirola', draw: traced(() => [0], swallowtail) },
+  onda: { label: 'Onda', draw: traced((v) => [v.convex ? 0.5 : 0], wave) },
   pontos: { label: 'Pontos', draw: stamp(circle(0, 0, 0.5)) },
   bolhas: { label: 'Bolhas', draw: each((cx, cy, x, y) => circle(cx, cy, 0.36 + noise(x, y) * 0.16)) },
   azulejo: { label: 'Azulejo', draw: stamp(rect(-0.44, -0.44, 0.88, 0.88)) },

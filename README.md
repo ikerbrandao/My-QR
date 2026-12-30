@@ -35,10 +35,10 @@ myqr https://meusite.com.br/promocao
 ## O que dá para editar
 
 - **Modelos**: nove estilos prontos, mais os que você salvar.
-- **Moldura**: 14 formatos (etiqueta, balão, fita, celular, claquete, redonda, sacola, xícara e outros), com frase, 13 fontes, tamanho e cores.
-- **Forma**: 22 desenhos de módulo, cor única ou degradê linear e radial, fundo colorido ou transparente, margem e correção de erro.
-- **Cantos**: 18 bordas e 22 centros, cada um com a sua cor.
-- **Logo**: imagem sua (PNG, JPG, SVG, WebP) ou um dos 39 ícones, com tamanho, folga e limpeza do fundo em retângulo, círculo ou contorno.
+- **Moldura**: 23 formatos (etiqueta, balão, fita, pílula, barra, celular, claquete, redonda, sacola, xícara e outros), com frase, 13 fontes, tamanho e cores.
+- **Forma**: 25 desenhos de módulo, cor única ou degradê linear e radial, fundo colorido ou transparente, margem e correção de erro.
+- **Cantos**: 20 bordas e 22 centros, cada um com a sua cor.
+- **Logo**: imagem sua (PNG, JPG, SVG, WebP) ou um dos 43 ícones, com tamanho, folga e limpeza do fundo em retângulo, círculo ou contorno.
 
 Baixa em PNG, JPG, SVG e PDF. Os dois últimos são vetoriais e servem para qualquer tamanho de impressão.
 

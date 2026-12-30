@@ -20,6 +20,8 @@ export const BORDER = {
   folha: { label: 'Folha', draw: () => ring([0, 3, 0, 3], [0, 2.1, 0, 2.1]) },
   folhaCruzada: { label: 'Folha cruzada', draw: () => ring([3, 0, 3, 0], [2.1, 0, 2.1, 0]) },
   umCanto: { label: 'Um canto redondo', draw: () => ring([3, 0, 0, 0], [2.1, 0, 0, 0]) },
+  olho: { label: 'Olho', draw: () => ring([0, 3.5, 0, 3.5], 2.3) },
+  olhoPonta: { label: 'Olho com ponta', draw: () => ring([0, 3.5, 0, 3.5], [2.5, 2.5, 0, 2.5]) },
   janela: { label: 'Quadrado com círculo', draw: () => ring(0, 2.2) },
   chanfrado: { label: 'Chanfrado', draw: () => [...bevel(-3.5, -3.5, 7, 7, 1.5), ...bevel(-2.5, -2.5, 5, 5, 1)] },
   selo: { label: 'Selo', draw: () => [...polar((t) => 3.5 + 0.22 * Math.cos(16 * t), 128), ...circle(0, 0, 2.5)] },

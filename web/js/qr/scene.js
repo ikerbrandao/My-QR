@@ -69,7 +69,7 @@ export function buildScene(style, link, font = null) {
   if (!m) return null;
   const { n, cells } = m;
   const frame = FRAMES[style.frame.style] || FRAMES.nenhuma;
-  const quiet = style.frame.style === 'redonda' ? Math.max(2, style.margin) : style.margin;
+  const quiet = style.frame.style.startsWith('redonda') ? Math.max(2, style.margin) : style.margin;
   const S = n + quiet * 2;
   const bg = style.background.transparent ? null : style.background.color;
 
@@ -89,17 +89,17 @@ export function buildScene(style, link, font = null) {
   const on = (x, y) => x >= 0 && y >= 0 && x < n && y < n && cells[y][x] && !inFinder(x, y, n) && !cleared(x, y);
   const body = BODY[style.body.pattern] || BODY.quadrado;
   const fill = outer.disc
-    ? bodyFill(style.body, outer.w / 2 - outer.disc, outer.h / 2 - outer.disc, outer.disc * 2)
+    ? bodyFill(style.body, outer.disc.x - outer.disc.r, outer.disc.y - outer.disc.r, outer.disc.r * 2)
     : bodyFill(style.body, ox, oy, n);
 
   if (outer.disc) {
     // Módulos soltos que só completam o círculo; ficam fora da margem do QR.
-    const pad = Math.ceil(outer.disc - n / 2);
+    const pad = Math.ceil(outer.disc.r - n / 2);
     const N = n + pad * 2;
     const deco = (x, y) => {
       const [qx, qy] = [x - pad, y - pad];
       if (qx >= -quiet && qy >= -quiet && qx < n + quiet && qy < n + quiet) return false;
-      return Math.hypot(Math.abs(x + 0.5 - N / 2) + 0.5, Math.abs(y + 0.5 - N / 2) + 0.5) < outer.disc && speckle(x, y);
+      return Math.hypot(Math.abs(x + 0.5 - N / 2) + 0.5, Math.abs(y + 0.5 - N / 2) + 0.5) < outer.disc.r && speckle(x, y);
     };
     items.push({ path: move(body.draw(deco, N), ox - pad, oy - pad), fill });
   }

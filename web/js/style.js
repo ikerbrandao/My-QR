@@ -34,7 +34,7 @@ export const MODELS = [
     id: 'safra', label: 'Safra',
     style: make({
       body: { pattern: 'arredondado', color: '#6fae43', gradient: 'linear', color2: '#26703a', angle: 175 },
-      eyes: { border: 'gota', center: 'arredondado', sameColor: false, borderColor: '#f5b014', centerColor: '#f5b014' },
+      eyes: { border: 'gota', center: 'arredondado', sameColor: false, borderColor: '#dd8a00', centerColor: '#dd8a00' },
     }),
   },
   {

@@ -127,23 +127,51 @@ export function outline(on, n) {
   return loops;
 }
 
-/** Desenha os laços de `outline`; `corner(v)` devolve [raio, 'round' | 'cut']. */
-export function drawLoops(loops, corner) {
+/** Marca as pontas: arestas de um módulo com os dois cantos para fora. */
+function markTips(loop) {
+  const n = loop.length;
+  const tips = loop.map((v, i) => {
+    const w = loop[(i + 1) % n];
+    return v.convex && w.convex && Math.abs(v.x - w.x) + Math.abs(v.y - w.y) === 1;
+  });
+  const alone = n === 4 && tips.every(Boolean);
+  const out = loop.map((v, i) => ({ ...v, alone, opens: tips[i], closes: tips[(i + n - 1) % n] }));
+  // Nunca começar no meio de uma ponta.
+  while (!alone && out[0].closes) out.push(out.shift());
+  return out;
+}
+
+/**
+ * Desenha os laços de `outline`; `corner(v)` devolve [raio, 'round' | 'cut'].
+ * `tip`, se houver, redesenha as pontas: recebe P(u, s), com u de 0 a 1 ao longo
+ * da ponta e s para dentro do módulo, e devolve os comandos.
+ */
+export function drawLoops(loops, corner, tip = null) {
   const path = [];
   for (const loop of loops) {
-    loop.forEach((v, i) => {
-      const [r, kind = 'round'] = corner(v);
+    let first = true;
+    const add = ([c, ...n]) => {
+      path.push([first ? 'M' : c, ...n]);
+      first = false;
+    };
+    for (const v of markTips(loop)) {
       const [fx, fy] = DIR[v.from];
       const [tx, ty] = DIR[v.to];
-      const cmd = i ? 'L' : 'M';
-      if (!r) return path.push([cmd, v.x, v.y]);
-      const a = [v.x - fx * r, v.y - fy * r];
-      const b = [v.x + tx * r, v.y + ty * r];
-      path.push([cmd, ...a]);
-      if (kind === 'cut') return path.push(['L', ...b]);
+      if (tip && !v.alone && v.closes) continue;
+      if (tip && !v.alone && v.opens) {
+        tip((u, s) => [v.x + tx * u - fx * s, v.y + ty * u - fy * s]).forEach(add);
+        continue;
+      }
+      const [r, kind = 'round'] = corner(v);
+      if (!r) {
+        add(['L', v.x, v.y]);
+        continue;
+      }
+      add(['L', v.x - fx * r, v.y - fy * r]);
+      const end = [v.x + tx * r, v.y + ty * r];
       const k = r * (1 - K);
-      return path.push(['C', v.x - fx * k, v.y - fy * k, v.x + tx * k, v.y + ty * k, ...b]);
-    });
+      add(kind === 'cut' ? ['L', ...end] : ['C', v.x - fx * k, v.y - fy * k, v.x + tx * k, v.y + ty * k, ...end]);
+    }
     path.push(['Z']);
   }
   return path;

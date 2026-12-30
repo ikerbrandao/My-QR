@@ -4,9 +4,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import opentype from 'opentype.js';
 import svgpath from 'svgpath';
 import wawoff2 from 'wawoff2';
 
+const r2 = (v) => Math.round(v * 100) / 100;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const nm = (...p) => path.join(root, 'node_modules', ...p);
 const web = (...p) => path.join(root, 'web', ...p);
@@ -54,8 +56,13 @@ const icons = {
   tiktok: ['tiktok-logo-fill', 'TikTok'], linkedin: ['linkedin-logo-fill', 'LinkedIn'], x: ['x-logo-bold', 'X'],
   telegram: ['telegram-logo-fill', 'Telegram'], spotify: ['spotify-logo-fill', 'Spotify'],
   pinterest: ['pinterest-logo-fill', 'Pinterest'], pix: ['pix-logo-fill', 'Pix'], paypal: ['paypal-logo-fill', 'PayPal'],
-  github: ['github-logo-fill', 'GitHub'], googleplay: ['google-play-logo-fill', 'Google Play'],
+  bitcoin: ['currency-btc-bold', 'Bitcoin'], github: ['github-logo-fill', 'GitHub'], googleplay: ['google-play-logo-fill', 'Google Play'],
   appstore: ['app-store-logo-fill', 'App Store'],
+};
+const brands = {
+  whatsapp: '#25d366', instagram: '#e4405f', facebook: '#0866ff', youtube: '#ff0000', linkedin: '#0a66c2',
+  telegram: '#26a5e4', spotify: '#1db954', pinterest: '#bd081c', pix: '#32bcad', paypal: '#003087', bitcoin: '#f7931a',
+  appstore: '#0d96f6',
 };
 const out = {};
 for (const [id, [file, label]] of Object.entries(icons)) {
@@ -82,10 +89,48 @@ for (const [id, [file, label]] of Object.entries(icons)) {
   const r = (v) => Math.round(v * 100) / 100;
   out[id] = {
     label,
+    ...(brands[id] && { brand: brands[id] }),
     box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(r),
     path: cmds.map(([c, ...n]) => c + n.map(r).join(' ')).join(''),
   };
 }
+
+// Chamadas em texto para o centro, com cada linha esticada até a mesma largura.
+const ttf = await fs.readFile(web('fonts/frase/gabarito.ttf'));
+const gabarito = opentype.parse(ttf.buffer.slice(ttf.byteOffset, ttf.byteOffset + ttf.length));
+function stack(lines, x, y, width, gap) {
+  let d = '';
+  for (const line of lines) {
+    const b = gabarito.getPath(line, 0, 0, 100).getBoundingBox();
+    const k = width / (b.x2 - b.x1);
+    const p = gabarito.getPath(line, x - b.x1 * k, y - b.y1 * k, 100 * k);
+    let [px, py] = [0, 0];
+    for (const c of p.commands) {
+      if (c.type === 'Q') d += `C${[px + (2 / 3) * (c.x1 - px), py + (2 / 3) * (c.y1 - py), c.x + (2 / 3) * (c.x1 - c.x), c.y + (2 / 3) * (c.y1 - c.y), c.x, c.y].map((v) => v.toFixed(2)).join(' ')}`;
+      else if (c.type === 'C') d += `C${[c.x1, c.y1, c.x2, c.y2, c.x, c.y].map((v) => v.toFixed(2)).join(' ')}`;
+      else d += c.type + (c.type === 'Z' ? '' : `${c.x.toFixed(2)} ${c.y.toFixed(2)}`);
+      if (c.type !== 'Z') [px, py] = [c.x, c.y];
+    }
+    y += (b.y2 - b.y1) * k + gap;
+  }
+  return { d, bottom: y - gap };
+}
+/** Texto entre quatro cantos de mira. */
+function sight(lines, gap) {
+  const text = stack(lines, 34, 0, 188, gap);
+  const shift = (256 - text.bottom) / 2;
+  const centered = stack(lines, 34, shift, 188, gap).d;
+  const [a, b, t, l] = [0, 256, 16, 62];
+  const corners = [
+    [[a, a], [l, a], [l, t], [t, t], [t, l], [a, l]], [[b, a], [b, l], [b - t, l], [b - t, t], [b - l, t], [b - l, a]],
+    [[b, b], [b - l, b], [b - l, b - t], [b - t, b - t], [b - t, b - l], [b, b - l]], [[a, b], [a, b - l], [t, b - l], [t, b - t], [l, b - t], [l, b]],
+  ].map((c) => `M${c.map((p) => p.join(' ')).join('L')}Z`).join('');
+  return { box: [0, 0, 256, 256], path: corners + centered };
+}
+const plain = stack(['ESCANEIE', 'AQUI'], 0, 0, 256, 14);
+out.escaneie = { label: 'Escaneie aqui', box: [0, 0, 256, r2(plain.bottom)], path: plain.d };
+out.escaneieMira = { label: 'Escaneie aqui, com mira', ...sight(['ESCANEIE', 'AQUI'], 12) };
+out.menuMira = { label: 'Menu, com mira', ...sight(['MENU'], 0) };
 await fs.writeFile(web('js/qr/icons.js'), `// Gerado por scripts/vendor.mjs. Ícones: Phosphor (MIT).\nexport const ICONS = ${JSON.stringify(out, null, 1)};\n`);
 // Ícones da interface.
 const ui = {

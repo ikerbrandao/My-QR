@@ -88,7 +88,7 @@ function framePane() {
   words.append(inner);
   const textBlock = block({ when: hasText }, words);
   words.sync = inner.sync;
-  const tint = block({ when: hasText, class: 'bare' }, color('Frase', 'frame', 'textColor'));
+  const tint = block({ when: () => hasText() && !FRAMES[st().frame.style].loose, class: 'bare' }, color('Frase', 'frame', 'textColor'));
   const colors = group('Cores da moldura');
   const colorRow = row(color('Moldura', 'frame', 'color'), tint);
   colors.append(colorRow);
@@ -526,7 +526,8 @@ function suggestedColors() {
   const s = st();
   const used = [s.body.color, s.body.gradient !== 'nenhum' && s.body.color2, !s.eyes.sameColor && s.eyes.borderColor, !s.eyes.sameColor && s.eyes.centerColor,
     s.frame.style !== 'nenhuma' && s.frame.color, !s.background.transparent && s.background.color].filter(Boolean);
-  return [{ title: 'Da logo', colors: s.logo?.colors || [] }, { title: 'Neste QR', colors: [...new Set(used)] }];
+  const brand = ICONS[s.logo?.icon]?.brand;
+  return [{ title: 'Da marca', colors: brand ? [brand] : [] }, { title: 'Da logo', colors: s.logo?.colors || [] }, { title: 'Neste QR', colors: [...new Set(used)] }];
 }
 
 async function start() {

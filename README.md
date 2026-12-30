@@ -104,7 +104,7 @@ Gostou de um resultado? Salve como estilo e use de novo com outro link.
 
 ## Bonito, e abre
 
-<img src="assets/teste.png" alt="Um QR code com cantos claros demais: o teste leu de perto, não leu de longe nem na sombra, e oferece escurecer as cores" width="49%"> <img src="assets/kraft.png" alt="Um QR code transparente visto sobre papel kraft, com leitura boa nas três situações" width="49%">
+<img src="assets/teste.png" alt="Um QR code com cantos claros demais: o teste leu de perto, não leu de longe, e oferece escurecer as cores" width="49%"> <img src="assets/kraft.png" alt="Um QR code transparente visto sobre papel kraft, com leitura boa nas três situações" width="49%">
 
 Enfeitar um QR code pode estragá-lo, e você só descobriria depois de imprimir. Por isso, a cada mudança, um leitor de verdade tenta abrir o seu: de perto, de longe, e torto na sombra. Você vê as três imagens e o resultado de cada uma.
 

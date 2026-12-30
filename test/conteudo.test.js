@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { afterEach, test } from 'node:test';
 import { KINDS, buildContent, crc16, isCNPJ, isCPF, pixCode, readMoney, readPhone, readPixKey } from '../web/js/content.js';
 import { setLang } from '../web/js/i18n/index.js';
-import { readList } from '../web/js/list.js';
+import { decodeText, readList } from '../web/js/list.js';
 import { fillStyle } from '../web/js/style.js';
 import { zip } from '../web/js/zip.js';
 import { scan } from './helpers.js';
@@ -100,7 +100,11 @@ test('lista: nome antes ou depois do link, cabeçalho, repetidos e linhas ruins'
     ['x.co/a,b', 'https://x.co/a,b', 'x-co-a-b'], ['Mesa 1', 'https://x.co/3', 'mesa-1-2'], ['Loja', 'https://x.co/?a=1;b=2', 'loja'],
   ]);
   assert.deepEqual(bad, [7]);
-  assert.equal(readList(Array.from({ length: 600 }, (_, i) => `x.co/${i}`).join('\n')).items.length, 500);
+  const big = Array.from({ length: 600 }, (_, i) => `x.co/${i}`).join('\n');
+  assert.equal(readList(big).items.length, 500);
+  assert.match(buildContent('lista', { rows: big }).note, /linha 501/);
+  assert.equal(decodeText(Uint8Array.from([0x43, 0x61, 0x66, 0xe9]).buffer), 'Café');
+  assert.equal(decodeText(new TextEncoder().encode('\ufeffCafé').buffer), 'Café');
 });
 
 test('o ZIP abre num programa de verdade', { skip: process.platform === 'win32' }, async () => {

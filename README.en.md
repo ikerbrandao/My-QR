@@ -102,7 +102,7 @@ Like the result? Save it as a style and use it again with another link.
 
 ## Good-looking, and it scans
 
-<img src="assets/en/teste.png" alt="A QR code whose corners are too light: the test read it up close, but not from afar or in the shade, and offers to darken the colors" width="49%"> <img src="assets/en/kraft.png" alt="A transparent QR code seen on kraft paper, read well in all three situations" width="49%">
+<img src="assets/en/teste.png" alt="A QR code whose corners are too light: the test read it up close, but not from afar, and offers to darken the colors" width="49%"> <img src="assets/en/kraft.png" alt="A transparent QR code seen on kraft paper, read well in all three situations" width="49%">
 
 Decorating a QR code can break it, and you would only find out after printing. So on every change a real reader tries to open yours: up close, from afar, and tilted in the shade. You see the three pictures and how each one went.
 

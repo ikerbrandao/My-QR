@@ -66,6 +66,7 @@ export const en = {
   'Link longo deixa o QR mais denso. Um endereço curto lê melhor em tamanho pequeno.': 'A long link makes the QR code denser. A short address reads better at small sizes.',
   'A linha {linhas} ficou de fora: não achei um link nela.': 'Line {linhas} was left out: there’s no link in it.',
   'As linhas {linhas} ficaram de fora: não achei um link nelas.': 'Lines {linhas} were left out: there’s no link in them.',
+  'Cabem {n} por vez. Da linha {linha} em diante ficou de fora.': 'Up to {n} at a time. Everything from line {linha} on was left out.',
   'Chave: {tipo} {chave}.': 'Key: {tipo} {chave}.',
   'chave aleatória': 'random key',
   'e-mail': 'email',

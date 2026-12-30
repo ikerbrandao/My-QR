@@ -2,7 +2,7 @@
 // celular entende sozinho: nenhum depende de um serviço no meio.
 import { getLang, t } from './i18n/index.js';
 import { readLink, slug } from './link.js';
-import { readList } from './list.js';
+import { MAX_ITEMS, readList } from './list.js';
 
 const digits = (s) => s.replace(/\D/g, '');
 const DDD = '(?:1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])';
@@ -192,11 +192,11 @@ function link({ url = '' }) {
 }
 
 function many({ rows = '' }, at = 0) {
-  const { items, bad } = readList(rows);
+  const { items, bad, cut } = readList(rows);
   const skipped = bad.length ? t(bad.length === 1 ? 'A linha {linhas} ficou de fora: não achei um link nela.' : 'As linhas {linhas} ficaram de fora: não achei um link nelas.', { linhas: listed(bad) }) : '';
   if (!items.length) return { text: '', items, error: skipped, field: 'rows' };
   const now = items[Math.min(at, items.length - 1)];
-  return { ...link({ url: now.url }), items, item: now, note: skipped };
+  return { ...link({ url: now.url }), items, item: now, note: [cut && t('Cabem {n} por vez. Da linha {linha} em diante ficou de fora.', { n: MAX_ITEMS, linha: cut }), skipped].filter(Boolean).join(' ') };
 }
 const listed = (nums) => (nums.length > 6 ? `${nums.slice(0, 6).join(', ')}…` : nums.join(', '));
 

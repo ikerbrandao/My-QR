@@ -2,7 +2,7 @@ import { FORMATS, SIZES, download, exportFile, exportSheet, printSize } from './
 import { fontNow, loadFont } from './fonts.js';
 import { KINDS, buildContent } from './content.js';
 import { LANGS, getLang, number, t } from './i18n/index.js';
-import { readList } from './list.js';
+import { decodeText, readList } from './list.js';
 import { logoFromFile, logoFromIcon } from './logo.js';
 import { BODY } from './qr/body.js';
 import { BORDER, CENTER } from './qr/eyes.js';
@@ -369,7 +369,9 @@ function paintPreview() {
   stage.classList.toggle('dark', luminance(around) < 0.2);
   el.toggleAttribute('hidden', view !== 'qr');
   $('.place').hidden = view === 'qr';
-  if (view !== 'qr') return paintPlace(style);
+  // A folha de uma lista desenha dezenas de QR codes: espera o controle parar.
+  if (view === 'folha' && content.items) return queue(paintPlace);
+  if (view !== 'qr') return paintPlace();
   const { w, h: tall } = scene;
   const [gap, len] = [w * 0.014, w * 0.034];
   const rim = gap + len;
@@ -399,7 +401,9 @@ function sheetScenes(limit = Infinity, style = st()) {
   return content.items.slice(0, limit).map((it) => buildScene(styleFor(it, style), it.url, fontNow(style.frame.font))).filter(Boolean);
 }
 
-function paintPlace(style) {
+function paintPlace() {
+  if (view === 'qr' || !scene) return;
+  const style = styleNow();
   const box = $('.place');
   const note = $('.view-note');
   let drawn;
@@ -749,7 +753,7 @@ function bindPage() {
     e.preventDefault();
     drop.hidden = true;
     const file = e.dataTransfer.files[0];
-    if (/\.(csv|tsv|txt)$/i.test(file?.name)) file.text().then(takeText);
+    if (/\.(csv|tsv|txt)$/i.test(file?.name)) file.arrayBuffer().then((b) => takeText(decodeText(b)));
     else if (file) useLogoFile(file);
   });
 }

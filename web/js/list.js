@@ -19,15 +19,18 @@ function split(line) {
 }
 
 /**
- * Lê a lista colada. Devolve { items: [{ name, url, file }], bad: [números das linhas] }.
+ * Lê a lista colada. Devolve { items: [{ name, url, file }], bad: [números das linhas], cut },
+ * com `cut` no número da primeira linha que não coube.
  * Um cabeçalho de planilha ("nome", "link") é ignorado sem reclamar.
  */
 export function readList(text) {
   const items = [];
   const bad = [];
   const used = new Set();
+  let cut = 0;
   text.split(/\r?\n/).forEach((line, i) => {
-    if (!line.trim() || items.length >= MAX_ITEMS) return;
+    if (!line.trim() || cut) return;
+    if (items.length >= MAX_ITEMS) { cut = i + 1; return; }
     const cell = split(line.replace(/"/g, ''));
     const r = readLink(cell.url);
     if (!r.url) {
@@ -41,5 +44,14 @@ export function readList(text) {
     used.add(file);
     items.push({ name: cell.name || r.show, url: r.url, file });
   });
-  return { items, bad };
+  return { items, bad, cut };
+}
+
+/** O Excel em português salva CSV na codificação antiga do Windows, e não em UTF-8. */
+export function decodeText(buffer) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+  } catch {
+    return new TextDecoder('windows-1252').decode(buffer);
+  }
 }

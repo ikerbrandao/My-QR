@@ -1,0 +1,48 @@
+{
+  "name": "myqr",
+  "version": "1.0.0",
+  "description": "Gerador de QR code personalizado que roda no seu computador e aponta direto para o link de destino.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "myqr": "bin/myqr.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "web",
+    "THIRD_PARTY.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node bin/myqr.js",
+    "dev": "node bin/myqr.js --no-open",
+    "test": "node --test",
+    "vendor": "node scripts/vendor.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/gabarito": "^6.0.0",
+    "@fontsource/abril-fatface": "^6.0.0",
+    "@fontsource/archivo-black": "^6.0.1",
+    "@fontsource/bebas-neue": "^6.0.1",
+    "@fontsource/caveat": "^6.0.2",
+    "@fontsource/gabarito": "^6.0.0",
+    "@fontsource/lobster": "^6.0.1",
+    "@fontsource/montserrat": "^6.0.1",
+    "@fontsource/oswald": "^6.0.1",
+    "@fontsource/pacifico": "^6.0.1",
+    "@fontsource/permanent-marker": "^6.0.0",
+    "@fontsource/playfair-display": "^6.0.1",
+    "@fontsource/roboto-slab": "^6.0.1",
+    "@fontsource/special-elite": "^6.0.0",
+    "@phosphor-icons/core": "^2.1.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "opentype.js": "^2.0.2",
+    "qrcode-generator": "^2.0.4",
+    "svgpath": "^2.8.0",
+    "wawoff2": "^2.0.1",
+    "zxing-wasm": "^3.1.9"
+  }
+}

@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { contrast, darkenTo, hexOfHsv, hsvOf, palette, toHex } from '../web/js/color.js';
+import { fileName, readLink } from '../web/js/link.js';
+import { BODY } from '../web/js/qr/body.js';
+import { buildMatrix } from '../web/js/qr/matrix.js';
+import { drawLoops, outline } from '../web/js/qr/path.js';
+import { buildScene } from '../web/js/qr/scene.js';
+import { toPDF } from '../web/js/render/pdf.js';
+import { toSVG } from '../web/js/render/svg.js';
+import { DEFAULT_LOGO, MODELS, fillStyle } from '../web/js/style.js';
+import { font, rasterize, read, scan } from './helpers.js';
+
+const LINK = 'https://exemplo.com.br/safra';
+
+/** Área com sinal de um caminho feito só de retas. */
+function area(path) {
+  let [sum, start, last] = [0, null, null];
+  for (const [c, x, y] of path) {
+    if (c === 'M') start = last = [x, y];
+    else {
+      const p = c === 'Z' ? start : [x, y];
+      sum += last[0] * p[1] - p[0] * last[1];
+      last = p;
+    }
+  }
+  return sum / 2;
+}
+
+test('o contorno cobre exatamente os módulos escuros, inclusive com diagonais e furos', () => {
+  const { n, cells } = buildMatrix(LINK, 'H');
+  const on = (x, y) => Boolean(cells[y]?.[x]);
+  const dark = cells.flat().filter(Boolean).length;
+  assert.equal(area(drawLoops(outline(on, n), () => [0])), dark);
+});
+
+test('módulos que só se tocam na diagonal viram contornos separados', () => {
+  const grid = ['10', '01'];
+  assert.equal(outline((x, y) => grid[y]?.[x] === '1', 2).length, 2);
+});
+
+test('sem logo a correção sobe de graça; com logo começa no máximo', () => {
+  const auto = buildMatrix('https://a.co', 'auto', 'M');
+  assert.equal(auto.n, buildMatrix('https://a.co', 'M').n);
+  assert.equal(buildMatrix(LINK, 'auto', 'H').level, 'H');
+  assert.equal(buildMatrix('x'.repeat(4000)), null);
+});
+
+test('o QR guarda o link exato, sem nada no meio', async () => {
+  const link = 'https://loja.com.br/promoção?a=1&b=ç#fim';
+  const scene = buildScene(fillStyle({}), link);
+  const [hit] = await read(rasterize(toSVG(scene), 400), { formats: ['QRCode'] });
+  assert.equal(hit.text, link);
+});
+
+test('logo no tamanho padrão continua legível em todos os modos de limpeza', async () => {
+  const bits = Array.from({ length: 400 }, (_, i) => (Math.hypot((i % 20) - 9.5, Math.floor(i / 20) - 9.5) < 10 ? '1' : '0')).join('');
+  for (const clear of ['retangulo', 'circulo', 'contorno']) {
+    const logo = { ...DEFAULT_LOGO, icon: 'whatsapp', clear, mask: { cols: 20, rows: 20, bits } };
+    assert.equal((await scan(fillStyle({ logo }), LINK)).passed, 3, clear);
+  }
+});
+
+test('interpreta o link colado', () => {
+  assert.equal(readLink(' exemplo.com.br ').url, 'https://exemplo.com.br');
+  assert.equal(readLink('http://exemplo.com.br/a/').url, 'http://exemplo.com.br/a/');
+  assert.equal(readLink('exemplo.com:8080/x').url, 'https://exemplo.com:8080/x');
+  assert.equal(readLink('mailto:oi@exemplo.com').url, 'mailto:oi@exemplo.com');
+  assert.ok(readLink('exemplo').error);
+  assert.ok(readLink('exemplo.com/a b').error);
+  assert.equal(readLink('').error, undefined);
+  assert.match(readLink('https://qr.codes/abc').note, /redirecionador/);
+  assert.equal(readLink('https://meuqr.io').note, undefined);
+  assert.equal(fileName('https://www.exemplo.com.br/Promoção-2026?x=1'), 'qr-exemplo-com-br-promocao-2026');
+});
+
+test('cores: conversão, contraste e paleta', () => {
+  for (const c of ['#000000', '#ffffff', '#6fae43', '#f5b014', '#12479c']) assert.equal(hexOfHsv(...hsvOf(c)), c);
+  assert.equal(toHex('#AbC'), '#aabbcc');
+  assert.equal(toHex('zzz'), null);
+  assert.equal(Math.round(contrast('#000000', '#ffffff')), 21);
+  assert.ok(contrast(darkenTo('#ffd23f', '#ffffff', 4.5), '#ffffff') >= 4.5);
+  const data = new Uint8ClampedArray([...Array(60).fill([196, 38, 29, 255]), ...Array(40).fill([18, 71, 156, 255]), ...Array(50).fill([0, 0, 0, 0])].flat());
+  assert.deepEqual(palette({ data }), ['#c4261d', '#12479c']);
+});
+
+test('o SVG escapa o que vem de fora', () => {
+  const scene = { w: 1, h: 1, items: [{ image: '"><script>x</script>', x: 0, y: 0, w: 1, h: 1 }] };
+  assert.ok(!toSVG(scene, { title: '<b>' }).includes('<script>'));
+  assert.ok(toSVG(scene, { title: '<b>' }).includes('&lt;b&gt;'));
+});
+
+test('o PDF tem a tabela de objetos nos lugares certos', async () => {
+  const { style } = MODELS.find((m) => m.id === 'festa');
+  const logo = { ...DEFAULT_LOGO, src: 'data:image/png;base64,AA==' };
+  const scene = buildScene({ ...style, logo }, LINK, font(style.frame.font));
+  const rasterizeLogo = async () => ({ width: 2, height: 2, data: new Uint8ClampedArray(16).fill(200) });
+  const pdf = Buffer.from(await (await toPDF(scene, { rasterize: rasterizeLogo })).arrayBuffer()).toString('latin1');
+  const xref = Number(/startxref\n(\d+)/.exec(pdf)[1]);
+  assert.equal(pdf.slice(xref, xref + 4), 'xref');
+  const offsets = [...pdf.slice(xref).matchAll(/(\d{10}) 00000 n/g)].map((m) => Number(m[1]));
+  offsets.forEach((o, i) => assert.ok(pdf.startsWith(`${i + 1} 0 obj`, o)));
+  assert.match(pdf, /\/ShadingType 3/);
+  assert.match(pdf, /\/SMask/);
+});
+
+test('todo modelo pronto usa opções que existem', () => {
+  for (const { style } of MODELS) assert.ok(BODY[style.body.pattern]);
+});

@@ -1,0 +1,125 @@
+import fs from 'node:fs/promises';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
+const MAX_BODY = 24 * 1024 * 1024;
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.wasm': 'application/wasm',
+};
+const CSP = [
+  "default-src 'self'", "img-src 'self' data: blob:", "connect-src 'self' data:", "style-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'wasm-unsafe-eval'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'",
+].join('; ');
+
+export const dataDir = () => process.env.MYQR_HOME || path.join(os.homedir(), '.myqr');
+const dataFile = () => path.join(dataDir(), 'dados.json');
+
+async function readData() {
+  try {
+    return await fs.readFile(dataFile(), 'utf8');
+  } catch (e) {
+    if (e.code === 'ENOENT') return '{}';
+    throw e;
+  }
+}
+
+let writing = Promise.resolve();
+/** Grava num arquivo ao lado e troca, para uma queda no meio não corromper os estilos. */
+function writeData(text) {
+  writing = writing.catch(() => {}).then(async () => {
+    await fs.mkdir(dataDir(), { recursive: true });
+    const tmp = `${dataFile()}.${process.pid}.tmp`;
+    await fs.writeFile(tmp, text);
+    await fs.rename(tmp, dataFile());
+  });
+  return writing;
+}
+
+function readBody(req) {
+  return new Promise((ok, fail) => {
+    const parts = [];
+    let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        fail(Object.assign(new Error('grande demais'), { status: 413 }));
+        req.destroy();
+      } else parts.push(c);
+    });
+    req.on('end', () => ok(Buffer.concat(parts).toString('utf8')));
+    req.on('error', fail);
+  });
+}
+
+export function createServer({ version = '0' } = {}) {
+  const server = http.createServer(async (req, res) => {
+    const send = (status, type, body) => {
+      res.writeHead(status, {
+        'Content-Type': type, 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP,
+        'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+      });
+      res.end(req.method === 'HEAD' ? undefined : body);
+    };
+    const json = (status, value) => send(status, 'application/json; charset=utf-8', typeof value === 'string' ? value : JSON.stringify(value));
+    try {
+      // Só atende quem chama pelo endereço local. Sem isso, um site qualquer
+      // poderia apontar um domínio para 127.0.0.1 e ler os estilos salvos.
+      const { port } = server.address();
+      const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
+      if (!hosts.includes(req.headers.host)) return json(403, { erro: 'endereço não permitido' });
+      const { origin } = req.headers;
+      if (origin && !hosts.some((h) => origin === `http://${h}`)) return json(403, { erro: 'origem não permitida' });
+
+      const { pathname } = new URL(req.url, 'http://local');
+      if (pathname === '/api/ping') return json(200, { app: 'myqr', version });
+      if (pathname === '/api/dados') {
+        if (req.method === 'GET') return json(200, await readData());
+        if (req.method === 'PUT') {
+          const body = await readBody(req);
+          const parsed = JSON.parse(body);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return json(400, { erro: 'dados inválidos' });
+          await writeData(body);
+          return json(200, { ok: true });
+        }
+        return json(405, { erro: 'método não permitido' });
+      }
+      if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { erro: 'método não permitido' });
+
+      const file = path.join(WEB, decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
+      const type = TYPES[path.extname(file)];
+      if (!file.startsWith(WEB + path.sep) || !type) return send(404, 'text/plain; charset=utf-8', 'Não encontrado');
+      return send(200, type, await fs.readFile(file));
+    } catch (e) {
+      if (res.headersSent || res.destroyed) return res.destroy();
+      if (e.code === 'ENOENT' || e.code === 'EISDIR') return send(404, 'text/plain; charset=utf-8', 'Não encontrado');
+      if (e instanceof SyntaxError || e instanceof URIError) return json(400, { erro: 'pedido inválido' });
+      return json(e.status || 500, { erro: e.message });
+    }
+  });
+  return server;
+}
+
+/** Sobe na porta pedida; se estiver ocupada, tenta as seguintes. */
+export function listen(server, port, tries = 20) {
+  return new Promise((ok, fail) => {
+    const attempt = (p, left) => {
+      const onError = (e) => {
+        server.off('listening', onListening);
+        if ((e.code === 'EADDRINUSE' || e.code === 'EACCES') && left > 0) attempt(p + 1, left - 1);
+        else fail(e);
+      };
+      const onListening = () => {
+        server.off('error', onError);
+        ok(server.address().port);
+      };
+      server.once('error', onError);
+      server.once('listening', onListening);
+      server.listen(p, '127.0.0.1');
+    };
+    attempt(port, tries);
+  });
+}

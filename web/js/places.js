@@ -63,12 +63,12 @@ function card({ scene, paper, accent, big, small }) {
   const qr = fit(scene, W - 4.3, 0.6, 3.8, H - 1.2);
   const room = W - qr.w - 1.9;
   const sheet = (fill) => rect(0.08, 0.1, W, H, '#000', 'opacity=".18" rx=".12"') + rect(0, 0, W, H, fill, 'rx=".12"');
-  const back = headline(big, 0.7, 0, W - 1.4, 1.3, inkOn(accent));
+  const back = headline(small || big, 0.7, 0.75, W - 1.4, 0.95, inkOn(accent));
   const name = headline(big, 0.6, 0.62, room, 0.85, ink);
   const line = small ? headline(small, 0.6, H - 0.88, room, 0.36, ink, 1).svg : '';
   return {
     box: [-2.2, -3, 14.6, 10.6], qr: qr.w,
-    svg: `<g transform="translate(1.8 -1.9) rotate(7)">${sheet(accent)}<g transform="translate(0 ${n((H - back.h) / 2)})">${back.svg}</g></g>`
+    svg: `<g transform="translate(1.8 -1.9) rotate(7)">${sheet(accent)}${back.svg}</g>`
       + `<g transform="rotate(-3)translate(-.2 1.3)">${sheet(paper)}${qr.svg}${name.svg}${line}</g>`,
   };
 }
@@ -79,8 +79,8 @@ function pouch({ scene, paper, accent, big, small }) {
   const title = headline(big, 1.5, 4.7, W - 3, 2, inkOn(accent));
   const band = title.h + 1.9;
   const top = 3.75 + band;
-  const qr = fit(scene, 1.5, top + 0.9, W - 3, H - top - 4.2);
-  const foot = small ? headline(small, 1.5, H - 2.35, W - 3, 0.75, inkOn(paper), 1).svg : '';
+  const qr = fit(scene, 1.5, top + 0.9, W - 3, H - top - 5.2);
+  const foot = small ? headline(small, 1.5, H - 3.75, W - 3, 0.75, inkOn(paper), 1).svg : '';
   const ridges = [0.55, 0.95, 1.35, 1.75].map((y) => `<path d="M.35 ${y}H${W - 0.35}" stroke="#000" stroke-width=".07" opacity=".28"/>`).join('');
   const shade = `<defs><linearGradient id="pouch"><stop stop-opacity=".3"/><stop offset=".09" stop-opacity=".04"/><stop offset=".2" stop-color="#fff" stop-opacity=".16"/><stop offset=".32" stop-opacity="0"/><stop offset=".9" stop-opacity=".03"/><stop offset="1" stop-opacity=".28"/></linearGradient><clipPath id="pouch-cut"><path d="${shape}"/></clipPath></defs>`;
   return {
@@ -111,7 +111,7 @@ export function drawPlace(id, { scene, paper, accent, big, small }) {
 }
 
 /** A primeira folha A4, com as marcas de corte. */
-export function drawSheet({ stamps, cuts }) {
+export function drawSheet({ stamps, cuts }, paper) {
   const ids = new Map();
   const defs = [];
   const uses = stamps.map(({ scene, x, y, w }) => {
@@ -122,5 +122,5 @@ export function drawSheet({ stamps, cuts }) {
     return `<use href="#${ids.get(scene)}" transform="translate(${n(x)} ${n(y)}) scale(${n(w / scene.w)})"/>`;
   });
   const marks = cuts.map(([x1, y1, x2, y2]) => `M${n(x1)} ${n(y1)}L${n(x2)} ${n(y2)}`).join('');
-  return `<svg viewBox="-.6 -.6 ${PAPER.w + 1.2} ${PAPER.h + 1.2}" role="img" aria-label="${esc(t('Folha A4'))}"><defs>${defs.join('')}</defs>${rect(0.12, 0.15, PAPER.w, PAPER.h, '#000', 'opacity=".16"')}${rect(0, 0, PAPER.w, PAPER.h, '#ffffff')}${uses.join('')}<path d="${marks}" stroke="#000" stroke-width=".03"/></svg>`;
+  return `<svg viewBox="-.6 -.6 ${PAPER.w + 1.2} ${PAPER.h + 1.2}" role="img" aria-label="${esc(t('Folha A4'))}"><defs>${defs.join('')}</defs>${rect(0.12, 0.15, PAPER.w, PAPER.h, '#000', 'opacity=".16"')}${rect(0, 0, PAPER.w, PAPER.h, paper)}${uses.join('')}<path d="${marks}" stroke="${inkOn(paper)}" stroke-width=".03"/></svg>`;
 }

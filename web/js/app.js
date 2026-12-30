@@ -111,6 +111,7 @@ function framePane() {
     textField({ label: 'Texto', placeholder: 'Sem frase', get: () => st().frame.text, set: (v) => patch('frame', { text: v }, 'frame.text') }),
     block({ when: () => state.kind === 'lista' && !/\{(nome|name)\}/i.test(st().frame.text) },
       h('button', { type: 'button', class: 'btn', onclick: () => patch('frame', { text: t('{nome}') }) }, t('Escrever o nome de cada link'))),
+    block({ when: () => state.kind === 'lista' && /\{(nome|name)\}/i.test(st().frame.text) }, h('p', { class: 'hint' }, t('Cada QR code sai com o nome da linha dele no lugar de {nome}.'))),
     tiles({
       title: 'Fonte', size: 'font',
       options: Object.entries(FONTS).map(([id, label]) => ({ id, label, art: `<span style="font-family:'frase-${id}'">${label}</span>` })),
@@ -405,7 +406,7 @@ function paintPlace(style) {
   if (view === 'folha') {
     const { sticker } = state.output;
     const list = sheetScenes(plan(sticker, scene.h / scene.w).each).map(light);
-    box.innerHTML = drawSheet(sheets(list, sticker).pages[0]);
+    box.innerHTML = drawSheet(sheets(list, sticker).pages[0], ground());
     drawn = sticker;
   } else {
     const call = t(KINDS[state.kind].call);

@@ -33,10 +33,12 @@ function whatsapp({ phone = '', message = '' }) {
   const d = readPhone(phone);
   if (!d) return wrong('phone', phoneError());
   const words = message.trim();
+  // Um número de fora fica como a pessoa separou: cada país tem o seu jeito.
+  const show = d.startsWith('55') ? showPhone(d) : phone.trim().replace(/\s+/g, ' ');
   return {
     text: `https://wa.me/${d}${words ? `?text=${encodeURIComponent(words)}` : ''}`,
-    show: showPhone(d), file: `whatsapp-${d}`,
-    says: t(words ? 'Abre a conversa com {quem}, com a mensagem escrita.' : 'Abre a conversa com {quem}.', { quem: showPhone(d) }),
+    show, file: `whatsapp-${d}`,
+    says: t(words ? 'Abre a conversa com {quem}, com a mensagem escrita.' : 'Abre a conversa com {quem}.', { quem: show }),
   };
 }
 

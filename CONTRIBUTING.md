@@ -55,6 +55,6 @@ O My QR é para quem quer colar um link e sair com um arquivo bonito que funcion
 ## Lançar uma versão
 
 1. Mude `version` no `package.json` e escreva as notas em `.github/releases/v1.2.0.md`.
-2. Depois do merge na `main`, crie a tag `v1.2.0` e envie.
+2. Depois do merge na `main`, crie a tag `v1.2.0` e envie, ou [crie a versão pelo site](https://github.com/ikerbrandao/My-QR/releases/new) com essa tag.
 
-O GitHub roda os testes, monta o `myqr.tgz` e publica a versão. O endereço de instalação do README sempre aponta para a mais nova.
+O GitHub roda os testes, monta o `myqr.tgz` e anexa à versão em cerca de um minuto. O endereço de instalação do README sempre aponta para a mais nova.

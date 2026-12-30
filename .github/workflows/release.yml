@@ -1,6 +1,7 @@
 name: Release
 
-# Roda quando uma tag como v1.2.0 chega ao GitHub. O CONTRIBUTING.md explica o resto.
+# Roda quando surge uma tag como v1.2.0, enviada pelo Git ou criada junto com a versão
+# no site. O CONTRIBUTING.md explica o resto.
 on:
   push:
     tags: ["v*"]
@@ -31,6 +32,11 @@ jobs:
       - run: npm pack --silent && mv myqr-*.tgz myqr.tgz && sha256sum myqr.tgz > checksums.txt
       - name: Publish
         run: |
+          # Quem lança pelo site já criou a versão: falta só anexar os arquivos.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" myqr.tgz checksums.txt --clobber
+            exit 0
+          fi
           notes=".github/releases/$TAG.md"
           if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
           gh release create "$TAG" myqr.tgz checksums.txt --title "My QR $TAG" "$@"

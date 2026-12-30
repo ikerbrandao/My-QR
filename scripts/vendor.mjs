@@ -1,0 +1,116 @@
+// Copia para web/ tudo o que o app usa de terceiros, para ele funcionar
+// sem internet e sem dependências em tempo de execução.
+// Rode com `npm run vendor` depois de atualizar alguma devDependency.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import svgpath from 'svgpath';
+import wawoff2 from 'wawoff2';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const nm = (...p) => path.join(root, 'node_modules', ...p);
+const web = (...p) => path.join(root, 'web', ...p);
+
+const copies = [
+  [nm('qrcode-generator/dist/qrcode.mjs'), web('vendor/qrcode.js')],
+  [nm('opentype.js/dist/opentype.min.mjs'), web('vendor/opentype.js')],
+  [nm('zxing-wasm/dist/es/share.js'), web('vendor/zxing/share.js')],
+  [nm('zxing-wasm/dist/es/reader/index.js'), web('vendor/zxing/reader/index.js')],
+  [nm('zxing-wasm/dist/reader/zxing_reader.wasm'), web('vendor/zxing/zxing_reader.wasm')],
+  [nm('@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2'), web('fonts/gabarito.woff2')],
+];
+for (const [from, to] of copies) {
+  await fs.mkdir(path.dirname(to), { recursive: true });
+  const body = await fs.readFile(from, from.endsWith('js') ? 'utf8' : null);
+  await fs.writeFile(to, typeof body === 'string' ? body.replace(/\n?\/\/# sourceMappingURL=.*\s*$/, '\n') : body);
+}
+
+// Fontes da frase da moldura. O opentype.js lê TTF, não woff2.
+const fonts = [
+  ['gabarito', 800], ['montserrat', 700], ['oswald', 600], ['bebas-neue', 400],
+  ['archivo-black', 400], ['roboto-slab', 700], ['playfair-display', 700], ['abril-fatface', 400],
+  ['lobster', 400], ['pacifico', 400], ['caveat', 700], ['permanent-marker', 400], ['special-elite', 400],
+];
+await fs.mkdir(web('fonts/frase'), { recursive: true });
+for (const [name, weight] of fonts) {
+  const woff2 = await fs.readFile(nm(`@fontsource/${name}/files/${name}-latin-${weight}-normal.woff2`));
+  await fs.writeFile(web(`fonts/frase/${name}.ttf`), await wawoff2.decompress(woff2));
+}
+
+// Ícones prontos para o centro do QR (Phosphor, estilo fill). Os caminhos viram
+// só M/L/C/Z absolutos porque SVG, canvas e PDF usam a mesma lista de comandos.
+const icons = {
+  link: ['link-bold', 'Link'], site: ['globe-simple-bold', 'Site'], local: ['map-pin-fill', 'Localização'],
+  email: ['envelope-simple-fill', 'E-mail'], telefone: ['phone-fill', 'Telefone'], wifi: ['wifi-high-bold', 'Wi-Fi'],
+  contato: ['identification-card-fill', 'Contato'], agenda: ['calendar-dots-fill', 'Agenda'],
+  loja: ['storefront-fill', 'Loja'], carrinho: ['shopping-cart-simple-fill', 'Carrinho'],
+  cardapio: ['fork-knife-fill', 'Cardápio'], cafe: ['coffee-fill', 'Café'], presente: ['gift-fill', 'Presente'],
+  ingresso: ['ticket-fill', 'Ingresso'], play: ['play-fill', 'Vídeo'], musica: ['music-notes-fill', 'Música'],
+  foto: ['camera-fill', 'Foto'], livro: ['book-open-fill', 'Livro'], formatura: ['graduation-cap-fill', 'Curso'],
+  planta: ['plant-fill', 'Planta'], pata: ['paw-print-fill', 'Pet'], coracao: ['heart-fill', 'Coração'],
+  estrela: ['star-fill', 'Estrela'], casa: ['house-fill', 'Casa'],
+  whatsapp: ['whatsapp-logo-fill', 'WhatsApp'], instagram: ['instagram-logo-fill', 'Instagram'],
+  facebook: ['facebook-logo-fill', 'Facebook'], youtube: ['youtube-logo-fill', 'YouTube'],
+  tiktok: ['tiktok-logo-fill', 'TikTok'], linkedin: ['linkedin-logo-fill', 'LinkedIn'], x: ['x-logo-bold', 'X'],
+  telegram: ['telegram-logo-fill', 'Telegram'], spotify: ['spotify-logo-fill', 'Spotify'],
+  pinterest: ['pinterest-logo-fill', 'Pinterest'], pix: ['pix-logo-fill', 'Pix'], paypal: ['paypal-logo-fill', 'PayPal'],
+  github: ['github-logo-fill', 'GitHub'], googleplay: ['google-play-logo-fill', 'Google Play'],
+  appstore: ['app-store-logo-fill', 'App Store'],
+};
+const out = {};
+for (const [id, [file, label]] of Object.entries(icons)) {
+  const weight = file.endsWith('-bold') ? 'bold' : 'fill';
+  const svg = await fs.readFile(nm(`@phosphor-icons/core/assets/${weight}/${file}.svg`), 'utf8');
+  const raw = [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join('');
+  const cmds = [];
+  let x = 0, y = 0;
+  svgpath(raw).abs().unshort().unarc().iterate((s) => {
+    const [c, ...n] = s;
+    if (c === 'H') cmds.push(['L', (x = n[0]), y]);
+    else if (c === 'V') cmds.push(['L', x, (y = n[0])]);
+    else if (c === 'Q') {
+      cmds.push(['C', x + (2 / 3) * (n[0] - x), y + (2 / 3) * (n[1] - y), n[2] + (2 / 3) * (n[0] - n[2]), n[3] + (2 / 3) * (n[1] - n[3]), n[2], n[3]]);
+      [x, y] = [n[2], n[3]];
+    } else {
+      cmds.push([c, ...n]);
+      if (n.length) [x, y] = n.slice(-2);
+    }
+  });
+  // Caixa real do desenho, para o ícone ocupar todo o espaço da logo.
+  const xs = [], ys = [];
+  for (const c of cmds) for (let i = 1; i < c.length; i += 2) { xs.push(c[i]); ys.push(c[i + 1]); }
+  const r = (v) => Math.round(v * 100) / 100;
+  out[id] = {
+    label,
+    box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(r),
+    path: cmds.map(([c, ...n]) => c + n.map(r).join(' ')).join(''),
+  };
+}
+await fs.writeFile(web('js/qr/icons.js'), `// Gerado por scripts/vendor.mjs. Ícones: Phosphor (MIT).\nexport const ICONS = ${JSON.stringify(out, null, 1)};\n`);
+// Ícones da interface.
+const ui = {
+  undo: 'arrow-u-up-left', redo: 'arrow-u-up-right', trash: 'trash', copy: 'copy', download: 'download-simple',
+  dropper: 'eyedropper', check: 'check', alert: 'warning', fail: 'x-circle', close: 'x', upload: 'upload-simple',
+  plus: 'plus', reset: 'arrow-counter-clockwise',
+};
+const uiOut = {};
+for (const [id, file] of Object.entries(ui)) {
+  const svg = await fs.readFile(nm(`@phosphor-icons/core/assets/bold/${file}-bold.svg`), 'utf8');
+  uiOut[id] = [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join('');
+}
+await fs.writeFile(web('js/ui/icons.js'), `// Gerado por scripts/vendor.mjs. Ícones: Phosphor (MIT).\nexport const UI_ICONS = ${JSON.stringify(uiOut, null, 1)};\n`);
+// Avisos de licença de tudo o que foi copiado.
+const credits = [
+  ['qrcode-generator', 'Codificação do QR'], ['zxing-wasm', 'Teste de leitura (ZXing-C++, Apache-2.0)'],
+  ['opentype.js', 'Frase da moldura em contornos'], ['@phosphor-icons/core', 'Ícones'],
+  ...fonts.map(([name]) => [`@fontsource/${name}`, 'Fonte']),
+];
+let notices = '# Licenças de terceiros\n\nGerado por `npm run vendor`.\n';
+for (const [name, use] of credits) {
+  const pkg = JSON.parse(await fs.readFile(nm(name, 'package.json'), 'utf8'));
+  const file = (await fs.readdir(nm(name))).find((f) => /^licen[cs]e/i.test(f));
+  const text = file ? (await fs.readFile(nm(name, file), 'utf8')).trim() : `Licença ${pkg.license}. Texto em https://www.npmjs.com/package/${name}`;
+  notices += `\n## ${name} ${pkg.version}\n\n${use}. Licença: ${pkg.license}.\n\n\`\`\`text\n${text}\n\`\`\`\n`;
+}
+await fs.writeFile(path.join(root, 'THIRD_PARTY.md'), notices);
+console.log('web/ atualizado');

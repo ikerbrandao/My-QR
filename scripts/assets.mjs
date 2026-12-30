@@ -50,12 +50,12 @@ for (const s of cast) scenes.push(await draw(s));
 // A marca escrita, com o Q no formato do canto de um QR code.
 const [, wide, word] = (await fs.readFile(new URL('../web/marca.svg', import.meta.url), 'utf8')).match(/viewBox="0 0 (\S+) \S+">(.*)<\/svg>/s);
 const [QR, GAP, SIZE] = [330, 62, 4.75];
-const [W, H] = [QR + GAP + wide * SIZE, QR];
+const [W, H] = [Math.ceil(QR + GAP + wide * SIZE) + 1, QR];
 const share = 100 / cast.length;
 const css = `.q{visibility:hidden;transform-origin:${QR / 2}px ${H / 2}px;animation:q ${STAY * cast.length}s infinite}`
   + `@keyframes q{0%{visibility:visible;transform:scale(1.05)}${(share * 0.2).toFixed(2)}%{transform:none}${(share - 0.01).toFixed(2)}%{visibility:visible}${share}%,100%{visibility:hidden}}`
   + '@media(prefers-reduced-motion){.q{animation:none}.q:first-of-type{visibility:visible}}';
-const banner = (ink) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H}" role="img" aria-label="My QR"><title>My QR</title><style>${css}</style>`
+const banner = (ink) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="My QR"><title>My QR</title><style>${css}</style>`
   + scenes.map((s, i) => `<g class="q" style="animation-delay:${(i * STAY).toFixed(1)}s">${fit(s, 0, 0, QR)}</g>`).join('')
   + `<g fill="${ink}" transform="translate(${QR + GAP} ${(H - 28 * SIZE) / 2}) scale(${SIZE})">${word}</g></svg>`;
 await fs.writeFile(out('banner-light.svg'), banner('#000'));

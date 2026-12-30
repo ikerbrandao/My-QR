@@ -1,0 +1,27 @@
+name: Algo não funciona / Something does not work
+description: Conte um problema, em português ou inglês
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu? / What happened?
+      description: Uma captura da tela ou o QR code baixado ajudam muito. / A screenshot or the QR code itself helps a lot.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Se o QR não abriu, em qual celular e aplicativo? / If it did not scan, which phone and app?
+  - type: input
+    id: version
+    attributes:
+      label: Versão / Version
+      description: "myqr --versao"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Sistema e navegador / System and browser
+      placeholder: Windows 11, Chrome

@@ -1,0 +1,73 @@
+// Desenha as imagens do README com o próprio My QR. Todo QR code daqui é de verdade
+// e abre o repositório; o script falha se algum não puder ser lido.
+import fs from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { checkImage, TEST_SCALE } from '../web/js/check.js';
+import { move, rect, toD } from '../web/js/qr/path.js';
+import { buildScene } from '../web/js/qr/scene.js';
+import { svgBody, toSVG } from '../web/js/render/svg.js';
+import { DEFAULT_LOGO, MODELS, fillStyle } from '../web/js/style.js';
+import { font, rasterize, read } from '../test/helpers.js';
+
+const LINK = 'https://github.com/ikerbrandao/My-QR';
+const out = (name) => fileURLToPath(new URL(`../assets/${name}`, import.meta.url));
+const model = (id) => MODELS.find((m) => m.id === id);
+const withIcon = (style, icon, color) => ({ ...style, logo: { ...DEFAULT_LOGO, icon, color, size: 0.24 } });
+
+async function draw(style) {
+  const full = fillStyle(style);
+  const scene = buildScene(full, LINK, font(full.frame.font));
+  const { passed } = await checkImage(rasterize(toSVG(scene), scene.w * TEST_SCALE), read, LINK);
+  if (passed < 3) throw new Error(`QR code do README passou em ${passed} de 3 leituras`);
+  return scene;
+}
+
+/** Encaixa a cena num quadrado, centrada. */
+function fit(scene, x, y, side) {
+  const k = side / Math.max(scene.w, scene.h);
+  return `<g transform="translate(${(x + (side - scene.w * k) / 2).toFixed(2)} ${(y + (side - scene.h * k) / 2).toFixed(2)}) scale(${k.toFixed(4)})">${svgBody(scene)}</g>`;
+}
+
+// ---------- faixa do topo ----------
+
+const cast = [
+  withIcon(model('safra').style, 'planta', '#26703a'),
+  model('cafe').style,
+  withIcon(model('azulejo').style, 'coracao', '#12479c'),
+  model('festa').style,
+  model('rotulo').style,
+];
+const STAY = 2.6; // segundos de cada estilo
+const scenes = [];
+for (const s of cast) scenes.push(await draw(s));
+
+const word = font('gabarito').getPath('My QR', 0, 0, 190);
+const b = word.getBoundingBox();
+const [W, H, QR] = [330 + 64 + (b.x2 - b.x1), 330, 330];
+const share = 100 / cast.length;
+const css = `.q{visibility:hidden;transform-origin:${QR / 2}px ${H / 2}px;animation:q ${STAY * cast.length}s infinite}`
+  + `@keyframes q{0%{visibility:visible;transform:scale(1.05)}${(share * 0.07).toFixed(2)}%{transform:none}${(share - 0.01).toFixed(2)}%{visibility:visible}${share}%,100%{visibility:hidden}}`
+  + '@media(prefers-reduced-motion){.q{animation:none}.q:first-of-type{visibility:visible}}';
+const banner = (ink) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H}" role="img" aria-label="My QR"><title>My QR</title><style>${css}</style>`
+  + scenes.map((s, i) => `<g class="q" style="animation-delay:${(i * STAY).toFixed(1)}s">${fit(s, 0, 0, QR)}</g>`).join('')
+  + `<path fill="${ink}" transform="translate(${(QR + 64 - b.x1).toFixed(1)} ${(H / 2 - (b.y1 + b.y2) / 2).toFixed(1)})" d="${word.toPathData(1)}"/></svg>`;
+await fs.writeFile(out('banner-light.svg'), banner('#000'));
+await fs.writeFile(out('banner-dark.svg'), banner('#fff'));
+
+// ---------- parede de exemplos ----------
+
+const wall = [
+  ['safra', (s) => withIcon(s, 'planta', '#26703a')], ['cafe'], ['festa'], ['mar', (s) => withIcon(s, 'foto', '#0b2f5e')],
+  ['cinema'], ['azulejo'], ['feira'], ['rotulo'],
+];
+const T = 400;
+const tiles = [];
+for (const [i, [id, change = (s) => s]] of wall.entries()) {
+  const m = model(id);
+  const [x, y] = [(i % 4) * T, Math.floor(i / 4) * T];
+  tiles.push(`<path fill="${m.wall}" d="${toD(move(rect(0, 0, T, T), x, y))}"/>${fit(await draw(change(m.style)), x + 48, y + 48, T - 96)}`);
+}
+const gallery = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${T * 4} ${T * 2}">${tiles.join('')}</svg>`;
+const { Resvg } = await import('@resvg/resvg-js');
+await fs.writeFile(out('exemplos.png'), new Resvg(gallery, { fitTo: { mode: 'width', value: 1600 } }).render().asPng());
+console.log('assets/ atualizado');

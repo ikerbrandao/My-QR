@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/tour.gif" alt="Digitando myqr no terminal, colando um link, trocando de modelo, pondo um ícone e uma moldura, vendo o resultado sobre papel kraft e baixando" width="860">
+  <img src="assets/tour.gif" alt="Digitando myqr no terminal, colando um link, trocando de modelo, pondo um ícone e uma moldura, vendo o resultado numa embalagem e baixando" width="860">
 </p>
 
 Muitos geradores de QR code bonito cobram assinatura e gravam no desenho o endereço deles, não o seu. Quem escaneia passa por uma página no meio do caminho, e o que você já imprimiu depende de o serviço continuar no ar.
@@ -43,7 +43,7 @@ Depois digite `myqr`. É só isso: são 1,1 MB, sem outras dependências.
 
 <br>
 
-Para atualizar, rode o comando de instalação de novo. Seus estilos continuam lá.
+Para atualizar, rode `myqr --atualizar`. Seus estilos continuam lá.
 
 Para desinstalar, `npm uninstall -g myqr`. Seus estilos ficam na pasta `.myqr`, dentro da sua pasta de usuário, e você pode apagá-la também.
 
@@ -57,9 +57,9 @@ npm install -g git+https://github.com/ikerbrandao/My-QR.git
 
 ## Usar
 
-1. **Cole** o link. Ele pode ser do seu site, do cardápio, do Instagram ou de um formulário.
+1. **Cole** o link, ou escolha outro conteúdo: WhatsApp, Pix, Wi-Fi, contato ou uma lista.
 2. **Escolha** um modelo pronto e mude o que quiser. Qualquer mudança no visual pode ser desfeita.
-3. **Baixe** em PNG, JPG, SVG ou PDF.
+3. **Baixe** em PNG, JPG, SVG ou PDF, ou numa folha A4 de adesivos.
 
 `myqr meusite.com.br` já abre com o link preenchido. Para encerrar, aperte Ctrl+C no terminal.
 
@@ -67,7 +67,25 @@ npm install -g git+https://github.com/ikerbrandao/My-QR.git
 |---|---|
 | `--porta 5000` | Usa outra porta local. O padrão é 4747 |
 | `--nao-abrir` | Só mostra o endereço, sem abrir o navegador |
+| `--atualizar` | Instala a última versão |
 | `--ajuda` | Lista as opções |
+
+O editor e o terminal falam português e inglês. Eles seguem o idioma do seu computador, e você troca no alto da página.
+
+## Mais do que links
+
+| Conteúdo | O que acontece ao escanear |
+|---|---|
+| **Link** | Abre o endereço, sem parada no caminho |
+| **WhatsApp** | Abre a conversa com você, já com a mensagem escrita |
+| **Pix** | No app do banco, abre o pagamento para você, com ou sem valor definido |
+| **Wi-Fi** | Conecta o celular na rede, sem ditar a senha |
+| **Contato** | Oferece salvar nome, telefone, e-mail, empresa e site |
+| **Lista** | Um QR code para cada link, até 500 de uma vez, todos no mesmo estilo |
+
+Na **Lista**, cole os links ou duas colunas da planilha, com nome e link. O My QR pode escrever o nome de cada linha na moldura, como “Mesa 1” e “Mesa 2”, testa um por um e entrega tudo num arquivo ZIP.
+
+No **Pix**, ele confere os dígitos do CPF e do CNPJ e mostra como entendeu a chave. Antes de divulgar, escaneie com o app do banco e veja se o nome que aparece é o seu.
 
 ## O que sai daqui
 
@@ -96,6 +114,14 @@ Enfeitar um QR code pode estragá-lo, e você só descobriria depois de imprimir
 
 O teste não substitui o celular. Antes de imprimir em quantidade, escaneie uma prova no tamanho real.
 
+## Veja antes de imprimir
+
+<img src="assets/uso.png" alt="Os QR codes num cartaz preso com fita, em dois cartões de visita, numa embalagem de papel kraft e numa folha A4 com doze adesivos numerados por mesa" width="100%">
+
+Embaixo da prévia, escolha **Cartaz**, **Cartão** ou **Embalagem** para ver o seu QR no lugar. A tela diz com que largura ele fica, de que distância dá para ler, e avisa quando ficaria pequeno demais.
+
+**Folha A4** enche a página de adesivos iguais, ou põe um de cada item da lista, com marcas para cortar.
+
 ## Qual arquivo baixar
 
 | Formato | Bom para |
@@ -104,6 +130,7 @@ O teste não substitui o celular. Antes de imprimir em quantidade, escaneie uma 
 | **SVG** | Editar no Illustrator, no Figma ou no Canva, e imprimir em qualquer tamanho |
 | **PDF** | Mandar para a gráfica. Também é vetor, em página de 10 cm |
 | **JPG** | Onde o PNG não é aceito |
+| **Folha A4** | Imprimir em casa e recortar. PDF em tamanho real, com adesivos de 3 a 9 cm |
 
 A tela diz o menor tamanho em que vale a pena imprimir e até onde o PNG continua nítido.
 
@@ -111,7 +138,7 @@ A tela diz o menor tamanho em que vale a pena imprimir e até onde o PNG continu
 
 - **Direto.** O link que você cola é o que o celular abre. Se você colar um encurtador, o My QR avisa que há alguém no meio.
 - **Seu.** Sem conta, sem assinatura, sem marca d'água. O QR code não expira.
-- **Particular.** Tudo acontece no seu computador, e nada do que você faz é enviado para a internet. Depois de instalado, funciona sem conexão.
+- **Particular.** Tudo acontece no seu computador, e nada do que você faz é enviado para a internet. Depois de instalado, funciona sem conexão. A única consulta é ao GitHub, uma vez por dia, para saber se saiu versão nova, e [dá para desligar](#versao-nova).
 - **Nítido.** Módulos, molduras e letras são desenhados como vetor, sem emendas entre os quadradinhos.
 - **Leve.** Nenhuma dependência para rodar, nada para configurar.
 
@@ -177,13 +204,22 @@ Pode. O que você cria é seu, e as fontes incluídas permitem uso comercial. Os
 <summary><b>Onde o My QR guarda as coisas?</b></summary>
 <br>
 
-Num arquivo só, `.myqr/dados.json`, na sua pasta de usuário: o último link, o estilo atual e os que você salvou. Para guardar em outro lugar, defina a variável de ambiente `MYQR_HOME`.
+Na pasta `.myqr`, dentro da sua pasta de usuário: o que você digitou por último, o estilo atual e os que você salvou. Isso inclui a chave Pix e a senha do Wi-Fi, e por isso, no macOS e no Linux, só a sua conta consegue abrir o arquivo. Para guardar em outro lugar, defina a variável de ambiente `MYQR_HOME`.
+
+</details>
+
+<a id="versao-nova"></a>
+<details>
+<summary><b>Como desligo o aviso de versão nova?</b></summary>
+<br>
+
+Defina a variável de ambiente `MYQR_SEM_AVISO=1`, e o My QR não faz consulta nenhuma. Se preferir só adiar, clique em **Agora não**: ele fica uma semana sem tocar no assunto. Nada é instalado sozinho.
 
 </details>
 
 ## Contribuir
 
-Problemas, ideias e desenhos novos são bem-vindos nas [issues](https://github.com/ikerbrandao/My-QR/issues). Uma moldura ou uma forma nova é uma função em um arquivo: ela aparece sozinha no editor, e os testes conferem se dá para ler. O [CONTRIBUTING.md](CONTRIBUTING.md) mostra o caminho.
+Problemas, ideias e desenhos novos são bem-vindos nas [issues](https://github.com/ikerbrandao/My-QR/issues). Uma moldura ou uma forma nova é uma função em um arquivo: ela aparece sozinha no editor, e os testes conferem se dá para ler. Traduzir para outro idioma também é um arquivo só. O [CONTRIBUTING.md](CONTRIBUTING.md) mostra o caminho.
 
 Se o My QR livrou você de mais uma assinatura, uma estrela ajuda outras pessoas a encontrá-lo.
 

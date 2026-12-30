@@ -421,7 +421,7 @@ function paintPlace(style) {
   note.classList.toggle('bad', small);
   note.textContent = small
     ? t('Com {largura} ficaria pequeno. Este QR pede pelo menos {minimo}.', { largura: cm(drawn), minimo: cm(leastCm()) })
-    : t('Com {largura} de largura, dá para ler a uns {distancia}.', { largura: cm(drawn), distancia: drawn >= 10 ? `${number(drawn / 10, { maximumFractionDigits: 1 })} m` : `${Math.round(drawn) * 10} cm` });
+    : t('Com {largura} de largura, dá para ler a uns {distancia}.', { largura: cm(drawn), distancia: drawn >= 9.5 ? `${number(drawn / 10, { maximumFractionDigits: 1 })} m` : `${Math.round(drawn) * 10} cm` });
 }
 
 /** Embaixo da prévia: em que lugar ver, e qual linha da lista. */

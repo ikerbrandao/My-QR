@@ -4,7 +4,6 @@ import path from 'node:path';
 import { dataDir } from './server.js';
 
 const REPO = 'ikerbrandao/My-QR';
-export const PACKAGE = `https://github.com/${REPO}/releases/latest/download/myqr.tgz`;
 const DAY = 24 * 60 * 60 * 1000;
 
 const file = () => path.join(dataDir(), 'versao.json');
@@ -56,12 +55,15 @@ export async function hush(now = Date.now()) {
   await remember({ ...known, hushed: known.latest, hushedUntil: now + 7 * DAY });
 }
 
-/** Instala a última versão com o npm da pessoa. Resolve com o código de saída. */
-export function install() {
+/** Endereço de uma versão exata: com o de "latest", o npm poderia usar o que tem no cache. */
+export const packageOf = (version) => `https://github.com/${REPO}/releases/download/v${version}/myqr.tgz`;
+
+/** Instala com o npm da pessoa. Resolve com o código de saída. */
+export function install(url) {
   const win = process.platform === 'win32';
   return new Promise((ok) => {
-    // No Windows o npm é um .cmd, que só abre pelo shell. O argumento é fixo.
-    const child = spawn(win ? 'npm.cmd' : 'npm', ['install', '-g', PACKAGE], { stdio: 'inherit', shell: win });
+    // No Windows o npm é um .cmd, que só abre pelo shell. O endereço só leva números de versão.
+    const child = spawn(win ? 'npm.cmd' : 'npm', ['install', '-g', url], { stdio: 'inherit', shell: win });
     child.once('error', () => ok(1));
     child.once('exit', (code) => ok(code ?? 1));
   });

@@ -5,7 +5,7 @@ import { banner } from '../src/banner.js';
 import { openBrowser } from '../src/open.js';
 import { useSystemLang } from '../src/lang.js';
 import { createServer, dataDir, listen } from '../src/server.js';
-import { checkUpdate, hush, install } from '../src/update.js';
+import { checkUpdate, hush, install, packageOf } from '../src/update.js';
 import { getLang, t } from '../web/js/i18n/index.js';
 
 const { version } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -84,7 +84,7 @@ if (values.atualizar || values.update) {
     process.exit(0);
   }
   console.log(t('Instalando a versão {versao}…', { versao: next.version }));
-  const code = await install();
+  const code = await install(packageOf(next.version));
   console.log(t(code ? 'A instalação não terminou. O npm explica o motivo acima.' : 'Pronto. Digite myqr para abrir.'));
   process.exit(code);
 }

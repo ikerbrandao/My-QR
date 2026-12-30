@@ -21,14 +21,12 @@
 </p>
 
 <p align="center">
-  <img src="assets/tour.gif" alt="Typing myqr in a terminal, pasting a link, trying models, adding an icon and a frame, seeing it on kraft paper and downloading" width="860">
+  <img src="assets/en/tour.gif" alt="Typing myqr in a terminal, pasting a link, trying presets, adding an icon and a frame, seeing it on a package and downloading" width="860">
 </p>
 
 Many generators of good-looking QR codes charge a subscription and store their own address in the drawing, not yours. Whoever scans it goes through a page in between, and what you have already printed depends on that service staying online.
 
 My QR stores your link in the drawing itself. You type `myqr`, paste the address, choose how it looks and download.
-
-> The editor is in Portuguese for now. The controls are mostly pictures, so it is easy to find your way around. An English version would be a very welcome contribution.
 
 ## Install
 
@@ -45,7 +43,7 @@ Then type `myqr`. That is the whole setup: 1.1 MB and no other dependencies.
 
 <br>
 
-To update, run the install command again. Your styles stay where they are.
+To update, run `myqr --update`. Your styles stay where they are.
 
 To uninstall, `npm uninstall -g myqr`. Your styles are in the `.myqr` folder inside your user folder, which you can delete too.
 
@@ -59,9 +57,9 @@ npm install -g git+https://github.com/ikerbrandao/My-QR.git
 
 ## Use
 
-1. **Paste** the link: your site, a menu, a profile, a form.
-2. **Choose** a ready-made model and change what you like. Any change to the look can be undone.
-3. **Download** as PNG, JPG, SVG or PDF.
+1. **Paste** the link, or pick another kind of content: WhatsApp, Wi-Fi, a contact, Pix or a list.
+2. **Choose** a preset and change what you like. Any change to the look can be undone.
+3. **Download** as PNG, JPG, SVG or PDF, or as an A4 sheet of stickers.
 
 `myqr mysite.com` opens with the link filled in. Press Ctrl+C in the terminal to quit.
 
@@ -69,13 +67,29 @@ npm install -g git+https://github.com/ikerbrandao/My-QR.git
 |---|---|
 | `--port 5000` | Uses another local port. The default is 4747 |
 | `--no-open` | Only shows the address, without opening the browser |
+| `--update` | Installs the latest version |
 | `--help` | Lists the options |
+
+The editor and the terminal speak English and Portuguese. They follow your computer's language, and you can switch at the top of the page.
+
+## More than links
+
+| Content | What happens on scanning |
+|---|---|
+| **Link** | Opens the address, with no stop on the way |
+| **WhatsApp** | Opens a chat with you, with the message already written |
+| **Wi-Fi** | Joins the network, with no password to spell out |
+| **Contact** | Offers to save name, phone, email, company and website |
+| **Pix** | Brazil's instant payments: in a banking app, opens a payment to you, with or without a set amount |
+| **List** | One QR code per link, up to 500 at once, all in the same style |
+
+For a **List**, paste the links, or two spreadsheet columns with name and link. My QR can write each name on the frame, such as "Table 1" and "Table 2", tests them one by one and hands you a ZIP file.
 
 ## What comes out
 
 <img src="assets/exemplos.png" alt="Eight QR codes: with a plant icon, inside a mug, with a ribbon, with a camera, on a clapperboard, blue like a tile, with a label and as a round seal" width="100%">
 
-Point your camera at them: all eight open this repository. These are the models it comes with, some with an icon in the middle.
+Point your camera at them: all eight open this repository. These are the presets it comes with, some with an icon in the middle.
 
 | Part | What you can change |
 |---|---|
@@ -88,15 +102,23 @@ Like the result? Save it as a style and use it again with another link.
 
 ## Good-looking, and it scans
 
-<img src="assets/teste.png" alt="A QR code whose corners are too light: the test read it up close, but not from afar or in the shade, and offers to darken the colors" width="49%"> <img src="assets/kraft.png" alt="A transparent QR code seen on kraft paper, read well in all three situations" width="49%">
+<img src="assets/en/teste.png" alt="A QR code whose corners are too light: the test read it up close, but not from afar or in the shade, and offers to darken the colors" width="49%"> <img src="assets/en/kraft.png" alt="A transparent QR code seen on kraft paper, read well in all three situations" width="49%">
 
 Decorating a QR code can break it, and you would only find out after printing. So on every change a real reader tries to open yours: up close, from afar, and tilted in the shade. You see the three pictures and how each one went.
 
 **It did not read?** My QR says why and, if it finds a change that solves it, offers it on a button.
 
-**Going on kraft paper, or on black?** Pick it at the top of the preview, under **Ver sobre** ("see it on"), and the test uses that material.
+**Going on kraft paper, or on black?** Pick it under **See it on**, and the test uses that material.
 
 The test does not replace a phone. Before printing many, scan a proof at its real size.
+
+## See it before you print
+
+<img src="assets/en/uso.png" alt="The QR codes on a taped poster, on two business cards, on a kraft paper pouch and on an A4 sheet with twelve stickers numbered by table" width="100%">
+
+Under the preview, pick **Poster**, **Card** or **Package** to see your QR code in place. The screen tells you how wide it ends up and from how far it reads, and warns you when it would be too small.
+
+**A4 sheet** fills the page with copies, or puts one of each item on your list, with marks to cut along.
 
 ## Which file to download
 
@@ -106,12 +128,13 @@ The test does not replace a phone. Before printing many, scan a proof at its rea
 | **SVG** | Editing in Illustrator, Figma or Canva, and printing at any size |
 | **PDF** | Sending to a print shop. Also a vector, on a 10 cm page |
 | **JPG** | Places that do not take PNG |
+| **A4 sheet** | Printing at home and cutting out. A PDF at actual size, with stickers from 3 to 9 cm |
 
 ## Why it feels good
 
 - **Direct.** The link you paste is the one the phone opens. If you paste a shortener, My QR tells you that somebody is in between.
 - **Yours.** No sign-up, no subscription, no watermark. The QR code does not expire.
-- **Private.** Everything happens on your computer, and nothing you do is sent to the internet. Once installed, it works offline.
+- **Private.** Everything happens on your computer, and nothing you do is sent to the internet. Once installed, it works offline. The only request goes to GitHub, once a day, to ask whether there is a new version, and [you can turn it off](#new-version).
 - **Sharp.** Modules, frames and letters are drawn as vectors, with no seams between the squares.
 - **Light.** Nothing else to install, nothing to configure.
 
@@ -169,13 +192,22 @@ Yes. What you make is yours, and the fonts that come with it allow commercial us
 <summary><b>Where does My QR keep its things?</b></summary>
 <br>
 
-In a single file, `.myqr/dados.json`, in your user folder: the last link, the current style and the ones you saved. To keep it elsewhere, set the environment variable `MYQR_HOME`.
+In the `.myqr` folder inside your user folder: what you typed last, the current style and the ones you saved. That includes the Wi-Fi password and the Pix key, so on macOS and Linux only your account can open the file. To keep it elsewhere, set the environment variable `MYQR_HOME`.
+
+</details>
+
+<a id="new-version"></a>
+<details>
+<summary><b>How do I turn off the new version notice?</b></summary>
+<br>
+
+Set the environment variable `MYQR_NO_UPDATE=1`, and My QR makes no request at all. To just put it off, click **Not now**: it stays quiet for a week. Nothing is ever installed by itself.
 
 </details>
 
 ## Contributing
 
-Bug reports, ideas and new drawings are welcome in the [issues](https://github.com/ikerbrandao/My-QR/issues), in English or Portuguese. A new frame or shape is one function in one file: it shows up in the editor by itself, and the tests check that it can be read. [CONTRIBUTING.md](CONTRIBUTING.md) shows the way.
+Bug reports, ideas and new drawings are welcome in the [issues](https://github.com/ikerbrandao/My-QR/issues), in English or Portuguese. A new frame or shape is one function in one file: it shows up in the editor by itself, and the tests check that it can be read. Translating it into another language is one file too. [CONTRIBUTING.md](CONTRIBUTING.md) shows the way.
 
 If My QR saved you from one more subscription, a star helps other people find it.
 

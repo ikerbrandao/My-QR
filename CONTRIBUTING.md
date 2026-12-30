@@ -20,9 +20,12 @@ npm test
 | Pasta | O que faz |
 |---|---|
 | `bin`, `src` | O comando `myqr`, o servidor local e a marca no terminal |
+| `web/js/content.js`, `web/js/list.js` | O que vai dentro do QR: link, WhatsApp, Pix, Wi-Fi, contato e lista |
 | `web/js/qr` | O desenho: módulos, cantos, molduras, ícones e a cena final |
-| `web/js/render` | A mesma cena em SVG, em canvas (PNG e JPG) e em PDF |
+| `web/js/render` | A mesma cena em SVG, em canvas (PNG e JPG), em PDF e na folha A4 |
 | `web/js/check.js`, `web/js/reading.js` | O teste de leitura e a busca por um ajuste |
+| `web/js/places.js` | O cartaz, o cartão e a embalagem da prévia |
+| `web/js/i18n` | Os idiomas |
 | `web/js/ui`, `web/js/app.js` | A interface |
 | `web/vendor`, `web/fonts` | Bibliotecas e fontes copiadas. Não edite: rode `npm run vendor` |
 | `test` | A leitura de todas as opções visuais, o servidor e o motor |
@@ -40,9 +43,19 @@ Um desenho novo é uma entrada a mais em um destes arquivos, e aparece sozinho n
 Tudo é medido em módulos, os quadradinhos do QR. Duas regras evitam surpresas:
 
 - **Vazio é recorte, nunca tinta branca.** Assim o fundo transparente funciona.
-- **Precisa abrir.** `npm test` desenha cada opção com um link curto e um longo e exige que as três leituras funcionem. Se a sua falhar, engrosse os traços ou aproxime a forma do quadrado cheio. Depois, escaneie com um celular.
+- **Precisa abrir.** `npm test` desenha cada opção com um link curto, um longo, um Pix e um contato, e exige que as três leituras funcionem. Se a sua falhar, engrosse os traços ou aproxime a forma do quadrado cheio. Depois, escaneie com um celular.
 
 Modelos prontos ficam em `web/js/style.js` e precisam ser lidos dentro de todas as molduras.
+
+## Traduzir
+
+O português é a própria chave: no código, `t('Baixar')`. Um idioma novo é um arquivo como `web/js/i18n/en.js` e uma linha em cada lista de `web/js/i18n/index.js`. Se você criar um texto e esquecer a tradução, `npm test` diz qual falta.
+
+*To add a language, copy `web/js/i18n/en.js`, translate the values and register it in `web/js/i18n/index.js`.*
+
+## Criar um tipo de conteúdo
+
+É uma entrada em `KINDS`, em `web/js/content.js`: os campos a perguntar e uma função que devolve o texto do QR. O celular precisa entender esse texto sozinho, sem um serviço no meio. Ponha um caso em `test/conteudo.test.js`, que lê o QR de volta e compara.
 
 ## O que combina com o My QR
 
@@ -50,7 +63,7 @@ O My QR é para quem quer colar um link e sair com um arquivo bonito que funcion
 
 ## Imagens do README
 
-`npm run assets` redesenha as faixas do topo e a parede de exemplos com o próprio My QR.
+`npm run assets` redesenha as faixas do topo e a parede de exemplos com o próprio My QR. As capturas em inglês ficam em `assets/en`.
 
 ## Lançar uma versão
 

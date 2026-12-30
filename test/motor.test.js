@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { contrast, darkenTo, hexOfHsv, hsvOf, palette, toHex } from '../web/js/color.js';
-import { fileName, readLink } from '../web/js/link.js';
+import { readLink, slug } from '../web/js/link.js';
 import { BODY } from '../web/js/qr/body.js';
 import { buildMatrix } from '../web/js/qr/matrix.js';
 import { drawLoops, outline } from '../web/js/qr/path.js';
@@ -71,7 +71,7 @@ test('interpreta o link colado', () => {
   assert.equal(readLink('').error, undefined);
   assert.match(readLink('https://qr.codes/abc').note, /redirecionador/);
   assert.equal(readLink('https://meuqr.io').note, undefined);
-  assert.equal(fileName('https://www.exemplo.com.br/Promoção-2026?x=1'), 'qr-exemplo-com-br-promocao-2026');
+  assert.equal(slug('exemplo.com.br/Promoção-2026!'), 'exemplo-com-br-promocao-2026');
 });
 
 test('cores: conversão, contraste e paleta', () => {

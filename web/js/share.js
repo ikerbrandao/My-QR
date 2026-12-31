@@ -84,7 +84,7 @@ function cleanValues(kind, raw) {
   return out;
 }
 
-const SITE = onSite ? `${location.origin}/editor` : 'https://usemyqr.pages.dev/editor';
+const SITE = onSite ? `${location.origin}/editor` : 'https://meuqr.pages.dev/editor';
 const pack = (data) => JSON.stringify({ tipo: 'myqr', versao: VERSION, como_abrir: t('Solte este arquivo na página do My QR: {site}', { site: SITE }), ...data }, null, 1);
 
 /** Só a aparência: nem o conteúdo do QR code nem os outros estilos vão junto. */

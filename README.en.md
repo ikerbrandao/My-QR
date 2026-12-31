@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://usemyqr.pages.dev"><b>Open My QR</b></a>
+  <a href="https://meuqr.pages.dev"><b>Open My QR</b></a>
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@ My QR stores your link in the drawing itself. You paste the address, choose how 
 
 ## Use
 
-Open **[usemyqr.pages.dev](https://usemyqr.pages.dev)** on your computer or phone. There is nothing to install and no sign-up.
+Open **[meuqr.pages.dev](https://meuqr.pages.dev)** on your computer or phone. There is nothing to install and no sign-up.
 
 1. **Paste** the link, or pick another kind of content: WhatsApp, Wi-Fi, a contact, Pix or a list.
 2. **Choose** a preset and change what you like. Any change to the look can be undone.
@@ -247,7 +247,7 @@ If My QR saved you from one more subscription, a star helps other people find it
 
 ## Support
 
-My QR is free and stays free. If it helped you, you can [buy me a coffee](https://usemyqr.pages.dev/#apoie) with any amount. Pix needs a Brazilian bank account; from elsewhere, a star helps too.
+My QR is free and stays free. If it helped you, you can [buy me a coffee](https://meuqr.pages.dev/#apoie) with any amount. Pix needs a Brazilian bank account; from elsewhere, a star helps too.
 
 ## Thanks
 

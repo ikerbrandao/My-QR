@@ -90,12 +90,12 @@ Sem `res` e `spp`, sai uma prova pequena em segundos. Um produto novo é uma fun
 
 O site é a pasta `web` como ela está, sem build e sem servidor, na [Cloudflare Pages](https://pages.cloudflare.com). Cada merge na `main` publica sozinho, e cada pull request ganha um endereço de teste.
 
-Para montar do zero, crie um projeto do Pages ligado a este repositório, com o campo de build vazio e `web` como pasta de saída. O nome do projeto vira o endereço. Se ele mudar, troque `homepage` no `package.json` e rode `npm test`, que aponta os outros lugares, e `npm run assets`.
+Para montar do zero, crie um projeto do Pages ligado a este repositório e deixe o campo de build vazio. A pasta publicada vem do `wrangler.jsonc`. O nome do projeto vira o endereço. Se ele mudar, troque `homepage` no `package.json` e rode `npm test`, que aponta os outros lugares, e `npm run assets`.
 
 Para ver como a Cloudflare entrega, com o `web/_headers` e a página de erro:
 
 ```sh
-npx wrangler pages dev web
+npx wrangler pages dev
 ```
 
 A chave Pix e o usuário do GitHub Sponsors ficam em `web/home/support.js`. Sem nenhum dos dois, a parte de doação não aparece.

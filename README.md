@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://usemyqr.pages.dev"><b>Abrir o My QR</b></a>
+  <a href="https://meuqr.pages.dev"><b>Abrir o My QR</b></a>
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@ O My QR grava o seu link no próprio desenho. Você cola o endereço, escolhe a 
 
 ## Usar
 
-Abra **[usemyqr.pages.dev](https://usemyqr.pages.dev)** no computador ou no celular. Não há nada para instalar e nenhum cadastro para fazer.
+Abra **[meuqr.pages.dev](https://meuqr.pages.dev)** no computador ou no celular. Não há nada para instalar e nenhum cadastro para fazer.
 
 1. **Cole** o link, ou escolha outro conteúdo: WhatsApp, Pix, Wi-Fi, contato ou uma lista.
 2. **Escolha** um modelo pronto e mude o que quiser. Qualquer mudança no visual pode ser desfeita.
@@ -259,7 +259,7 @@ Se o My QR livrou você de mais uma assinatura, uma estrela ajuda outras pessoas
 
 ## Apoiar
 
-O My QR é grátis e continua assim. Se ele ajudou você, dá para [me pagar um cafezinho](https://usemyqr.pages.dev/#apoie) com um Pix de qualquer valor.
+O My QR é grátis e continua assim. Se ele ajudou você, dá para [me pagar um cafezinho](https://meuqr.pages.dev/#apoie) com um Pix de qualquer valor.
 
 ## Obrigado
 

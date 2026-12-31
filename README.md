@@ -151,7 +151,9 @@ O estilo recebido entra em **Meus estilos**, e o seu link continua no lugar. Se 
 
 A janela **Exportar** diz o menor tamanho em que vale a pena imprimir e até onde o PNG continua nítido.
 
-Para colar o QR sobre uma arte, ligue **Fundo transparente** ali mesmo. Vale para **Copiar imagem** e para todos os formatos, menos o JPG, que não aceita transparência.
+**Fundo transparente**, na mesma janela, tira o que fica atrás do desenho. Com moldura, sai só o que está em volta dela, e o fundo do QR code continua; para tirar esse também, vá em **Forma**. Vale para **Copiar imagem** e para todos os formatos, menos o JPG.
+
+Alguns aplicativos põem um fundo próprio na imagem colada. Se acontecer, baixe o PNG e envie como arquivo.
 
 ## Por que é bom de usar
 

@@ -98,6 +98,7 @@ function frameArt(o) {
 const st = () => state.style;
 const color = (label, grp, key) => colorField({ label, get: () => st()[grp][key], set: (v) => patch(grp, { [key]: v }, `${grp}.${key}`) });
 const modules = (v) => t(v === 1 ? '{n} módulo' : '{n} módulos', { n: number(v) });
+const framed = () => st().frame.style !== 'nenhuma';
 const row = (...kids) => block({ class: 'row' }, ...kids);
 
 /** A frase que combina com o tipo de conteúdo, se a pessoa ainda não escreveu a dela. */
@@ -108,7 +109,6 @@ function phraseFor(kind) {
 }
 
 function framePane() {
-  const hasFrame = () => st().frame.style !== 'nenhuma';
   const hasText = () => FRAMES[st().frame.style]?.text;
   const words = group('Frase');
   const inner = block({},
@@ -132,11 +132,12 @@ function framePane() {
   colors.sync = colorRow.sync;
   return block({ class: 'stack' },
     tiles({ title: 'Moldura', size: 'l', options: list(FRAMES, frameArt), get: () => st().frame.style, set: (v) => patch('frame', { style: v, text: phraseFor(state.kind) }) }),
-    block({ when: hasFrame }, colors),
+    block({ when: framed }, colors),
     textBlock);
 }
 
 function shapePane() {
+  const clear = { get: () => st().background.transparent, set: (v) => patch('background', { transparent: v }) };
   const section = (title, ...kids) => {
     const g = group(title);
     const inner = block({}, ...kids);
@@ -152,7 +153,8 @@ function shapePane() {
       block({ when: () => st().body.gradient === 'linear' },
         slider({ label: 'Direção do degradê', min: 0, max: 360, step: 5, get: () => st().body.angle, set: (v) => patch('body', { angle: v }, 'body.angle'), format: (v) => `${v}°` }))),
     section('Fundo',
-      toggle({ label: 'Fundo transparente', get: () => st().background.transparent, set: (v) => patch('background', { transparent: v }) }),
+      block({ when: () => !framed() }, toggle({ label: 'Fundo transparente', ...clear })),
+      block({ when: framed }, toggle({ label: 'Fundo do QR code transparente', ...clear })),
       block({ when: () => !st().background.transparent, class: 'row' }, color('Cor do fundo', 'background', 'color')),
       block({ when: () => st().background.transparent }, h('p', { class: 'hint' }, t('Em “Ver sobre”, acima da prévia, escolha onde ele vai ser colado. O teste de leitura usa esse fundo.'))),
       slider({ label: 'Margem em volta do código', min: 0, max: 6, step: 1, get: () => st().margin, set: (v) => setStyle({ ...st(), margin: v }, 'margin'), format: modules })),
@@ -564,6 +566,18 @@ async function judge() {
 const outUI = {};
 let making = null; // { stop } enquanto um lote é gerado
 
+// O fundo de quem exporta é o que fica atrás do desenho todo: com moldura, só o que está em
+// volta dela. O do QR code, dentro da moldura, muda em Forma.
+const isClear = () => st().background.transparent || (framed() && !st().background.around);
+const setClear = (on) => patch('background', framed() ? { around: !on, ...(!on && { transparent: false }) } : { transparent: on });
+function clearNote() {
+  const { transparent } = st().background;
+  if (state.output.format === 'jpg') return t('O JPG não aceita transparência. Para tirar o fundo, escolha PNG.');
+  if (!framed()) return t(transparent ? 'Cole sobre uma cor clara, para o celular conseguir ler.' : 'Tira a cor que fica atrás do QR code, para colar sobre uma arte ou foto.');
+  if (transparent) return t('Cole sobre uma cor clara. Para ter de volta o fundo do QR code, vá em Forma.');
+  return t(isClear() ? 'Só em volta da moldura. O fundo do QR code continua com a cor dele.' : 'A cor do fundo do QR code vai também em volta da moldura.');
+}
+
 function buildOut() {
   const pick = (label, options, get, set) => segmented({ label, options, get, set });
   outUI.format = pick('Formato', Object.entries(FORMATS).map(([id, f]) => ({ id, label: f.label })), () => state.output.format, (format) => {
@@ -574,16 +588,13 @@ function buildOut() {
   });
   outUI.size = pick('Largura em pixels', SIZES.map((s) => ({ id: s, label: String(s) })), () => state.output.size, (size) => setOutput({ size }));
   outUI.sticker = pick('Largura em centímetros', STICKERS.map((s) => ({ id: s, label: String(s) })), () => state.output.sticker, (sticker) => setOutput({ sticker }));
-  // O mesmo interruptor de Forma, à mão de quem vai copiar: a prévia e o teste de leitura acompanham.
-  outUI.clear = toggle({ label: 'Fundo transparente', get: () => st().background.transparent, set: (v) => patch('background', { transparent: v }) });
-  outUI.clearNote = h('p', { class: 'export-note', id: 'clear-note' });
-  outUI.clear.querySelector('input').setAttribute('aria-describedby', 'clear-note');
+  outUI.clear = toggle({ label: 'Fundo transparente', note: clearNote, get: isClear, set: setClear });
   outUI.hint = h('p', { class: 'export-hint' });
   outUI.copy = h('button', { type: 'button', class: 'btn', onclick: copyImage }, t('Copiar imagem'));
   outUI.stop = h('button', { type: 'button', class: 'btn', onclick: () => { making.stop = true; } }, t('Parar'));
   outUI.save = h('button', { type: 'button', class: 'btn-main', onclick: saveFile });
   outUI.box = h('div', { class: 'export', id: 'export', popover: 'auto', role: 'dialog', 'aria-label': t('Exportar') },
-    outUI.format, outUI.size, outUI.sticker, h('div', {}, outUI.clear, outUI.clearNote), outUI.hint, h('div', { class: 'export-actions' }, outUI.copy, outUI.stop, outUI.save));
+    outUI.format, outUI.size, outUI.sticker, outUI.clear, outUI.hint, h('div', { class: 'export-actions' }, outUI.copy, outUI.stop, outUI.save));
   outUI.open = h('button', { type: 'button', class: 'btn-main' }, icon('download'), h('span'));
   popup(outUI.open, outUI.box);
   $('.export-open').append(outUI.open);
@@ -605,10 +616,6 @@ function outHint(f, size) {
   return `${size} × ${Math.round((size * scene.h) / scene.w)} px. ${least} ${t('Impresso, fica nítido até {n} cm.', { n: printSize(size) })}`;
 }
 
-function clearHint(format) {
-  if (format === 'jpg') return t('O JPG não aceita transparência. Para tirar o fundo, escolha PNG.');
-  return t(st().background.transparent ? 'Cole sobre uma cor clara, para o celular conseguir ler.' : 'Tira a cor de trás, para colar sobre uma arte ou foto.');
-}
 
 function syncOut() {
   const { format, size } = state.output;
@@ -617,7 +624,6 @@ function syncOut() {
   outUI.size.sync();
   outUI.sticker.sync();
   outUI.clear.sync();
-  outUI.clearNote.textContent = clearHint(format);
   // Fora de uso, a largura fica apagada em vez de sumir: a janela não muda de tamanho sob o cursor.
   outUI.size.hidden = Boolean(f.sheet);
   outUI.size.disabled = !f.raster;

@@ -74,11 +74,18 @@ export function slider({ label, min, max, step, get, set, format = String }) {
   return el;
 }
 
-export function toggle({ label, get, set }) {
+/** Liga e desliga. `note` devolve a explicação que fica embaixo do rótulo, já traduzida. */
+export function toggle({ label, note, get, set }) {
   const id = nextId();
   const input = h('input', { type: 'checkbox', role: 'switch', id, onchange: () => set(input.checked) });
-  const el = h('div', { class: 'toggle' }, input, h('label', { for: id }, t(label)));
-  el.sync = () => { input.checked = get(); };
+  const name = h('label', { for: id }, t(label));
+  const says = note && h('p', { id: `${id}-note` });
+  if (note) input.setAttribute('aria-describedby', says.id);
+  const el = h('div', { class: 'toggle' }, input, note ? h('div', {}, name, says) : name);
+  el.sync = () => {
+    input.checked = get();
+    if (note) says.textContent = note();
+  };
   return el;
 }
 

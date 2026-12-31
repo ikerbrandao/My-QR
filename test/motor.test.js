@@ -107,6 +107,25 @@ test('com fundo transparente, nenhuma moldura deixa cor nem fiapos onde não há
   }
 });
 
+test('em volta da moldura fica vazio, ou com a cor do fundo quando a pessoa escolhe', () => {
+  for (const style of Object.keys(FRAMES)) {
+    const count = (background) => {
+      const { data } = rasterize(toSVG(buildScene(fillStyle({ frame: { style }, background: { color: '#ff00ff', ...background } }), LINK, font('gabarito'))), 300, 'rgba(0, 0, 0, 0)');
+      let [empty, back] = [0, 0];
+      for (let i = 0; i < data.length; i += 4) {
+        if (!data[i + 3]) empty++;
+        else if (data[i] === 255 && data[i + 1] === 0 && data[i + 2] === 255) back++;
+      }
+      return { empty, back };
+    };
+    const [usual, around, clear] = [count({}), count({ around: true }), count({ around: true, transparent: true })];
+    assert.ok(usual.back > 0, `${style}: o QR code tem fundo`);
+    assert.equal(around.empty, 0, `${style}: com a cor em volta não sobra vazio`);
+    assert.equal(clear.back, 0, `${style}: transparente vale mais que a cor em volta`);
+    if (style === 'claquete') assert.ok(usual.empty > 10_000, 'a claquete sai vazia em volta');
+  }
+});
+
 test('o SVG escapa o que vem de fora', () => {
   const scene = { w: 1, h: 1, items: [{ image: '"><script>x</script>', x: 0, y: 0, w: 1, h: 1 }] };
   assert.ok(!toSVG(scene, { title: '<b>' }).includes('<script>'));

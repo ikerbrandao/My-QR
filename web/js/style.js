@@ -2,7 +2,7 @@ import { t } from './i18n/index.js';
 
 export const DEFAULT_STYLE = {
   body: { pattern: 'quadrado', color: '#000000', gradient: 'nenhum', color2: '#0b5d8a', angle: 180 },
-  background: { color: '#ffffff', transparent: false },
+  background: { color: '#ffffff', transparent: false, around: false }, // around: a cor vai também em volta da moldura
   eyes: { border: 'quadrado', center: 'quadrado', sameColor: true, borderColor: '#000000', centerColor: '#000000' },
   frame: { style: 'nenhuma', text: 'Escaneie aqui', font: 'gabarito', textSize: 1, color: '#000000', textColor: '#ffffff' },
   logo: null,

@@ -147,6 +147,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 3px sol
 .toggle input:checked { border-color: var(--ink); background: var(--mark); }
 .toggle input:checked::after { translate: 18px 0; background: var(--ink); }
 .toggle label { cursor: pointer; font-weight: 500; }
+.toggle p { color: var(--soft); text-wrap: pretty; }
 
 .color-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; text-align: left; border: 1.5px solid #8b9399; border-radius: 6px; background: #fff; }
 .color-btn:hover { background: var(--tile); }
@@ -207,7 +208,6 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 3px sol
 .export .seg:disabled { opacity: .4; }
 .export .seg:disabled * { cursor: not-allowed; }
 .export .seg:disabled span { background: none !important; font-weight: 400; }
-.export-note { margin: 2px 0 0 56px; color: var(--soft); text-wrap: pretty; }
 .export-hint { min-height: 2lh; color: var(--soft); text-wrap: pretty; }
 .export-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
 .export-actions .btn, .export-actions .btn-main { height: 48px; }

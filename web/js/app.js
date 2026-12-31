@@ -285,9 +285,10 @@ function modelsPane() {
   let picks = []; // [botão, estilo], para marcar o que está em uso
   // `apply` é lido no clique: a logo pode ter mudado depois que o cartão foi desenhado.
   const card = (label, style, wall, { onRemove, apply = () => style } = {}) => {
-    const pick = h('button', { type: 'button', class: 'model-pick', style: `--wall:${wall}`, html: art(style), 'aria-label': t('Usar o estilo {nome}', { nome: label }), onclick: () => { setStyle(apply()); stamp(); } });
+    const id = `modelo-${picks.length}`;
+    const pick = h('button', { type: 'button', id, class: 'model-pick', style: `--wall:${wall}`, html: art(style), 'aria-label': t('Usar o estilo {nome}', { nome: label }), onclick: () => { setStyle(apply()); stamp(); } });
     picks.push([pick, JSON.stringify(style)]);
-    return h('div', { class: 'model' }, pick, h('span', {}, label), onRemove && h('button', { type: 'button', class: 'model-del', title: t('Apagar {nome}', { nome: label }), 'aria-label': t('Apagar {nome}', { nome: label }), onclick: onRemove }, icon('close')));
+    return h('div', { class: 'model' }, pick, h('label', { for: id }, label), onRemove && h('button', { type: 'button', class: 'model-del', title: t('Apagar {nome}', { nome: label }), 'aria-label': t('Apagar {nome}', { nome: label }), onclick: onRemove }, icon('close')));
   };
   const markCurrent = () => {
     const now = JSON.stringify(st());

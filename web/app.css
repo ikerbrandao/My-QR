@@ -207,6 +207,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 3px sol
 .export .seg:disabled { opacity: .4; }
 .export .seg:disabled * { cursor: not-allowed; }
 .export .seg:disabled span { background: none !important; font-weight: 400; }
+.export-note { margin: 2px 0 0 56px; color: var(--soft); text-wrap: pretty; }
 .export-hint { min-height: 2lh; color: var(--soft); text-wrap: pretty; }
 .export-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
 .export-actions .btn, .export-actions .btn-main { height: 48px; }

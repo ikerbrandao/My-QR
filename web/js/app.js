@@ -574,12 +574,16 @@ function buildOut() {
   });
   outUI.size = pick('Largura em pixels', SIZES.map((s) => ({ id: s, label: String(s) })), () => state.output.size, (size) => setOutput({ size }));
   outUI.sticker = pick('Largura em centímetros', STICKERS.map((s) => ({ id: s, label: String(s) })), () => state.output.sticker, (sticker) => setOutput({ sticker }));
+  // O mesmo interruptor de Forma, à mão de quem vai copiar: a prévia e o teste de leitura acompanham.
+  outUI.clear = toggle({ label: 'Fundo transparente', get: () => st().background.transparent, set: (v) => patch('background', { transparent: v }) });
+  outUI.clearNote = h('p', { class: 'export-note', id: 'clear-note' });
+  outUI.clear.querySelector('input').setAttribute('aria-describedby', 'clear-note');
   outUI.hint = h('p', { class: 'export-hint' });
   outUI.copy = h('button', { type: 'button', class: 'btn', onclick: copyImage }, t('Copiar imagem'));
   outUI.stop = h('button', { type: 'button', class: 'btn', onclick: () => { making.stop = true; } }, t('Parar'));
   outUI.save = h('button', { type: 'button', class: 'btn-main', onclick: saveFile });
   outUI.box = h('div', { class: 'export', id: 'export', popover: 'auto', role: 'dialog', 'aria-label': t('Exportar') },
-    outUI.format, outUI.size, outUI.sticker, outUI.hint, h('div', { class: 'export-actions' }, outUI.copy, outUI.stop, outUI.save));
+    outUI.format, outUI.size, outUI.sticker, h('div', {}, outUI.clear, outUI.clearNote), outUI.hint, h('div', { class: 'export-actions' }, outUI.copy, outUI.stop, outUI.save));
   outUI.open = h('button', { type: 'button', class: 'btn-main' }, icon('download'), h('span'));
   popup(outUI.open, outUI.box);
   $('.export-open').append(outUI.open);
@@ -601,12 +605,19 @@ function outHint(f, size) {
   return `${size} × ${Math.round((size * scene.h) / scene.w)} px. ${least} ${t('Impresso, fica nítido até {n} cm.', { n: printSize(size) })}`;
 }
 
+function clearHint(format) {
+  if (format === 'jpg') return t('O JPG não aceita transparência. Para tirar o fundo, escolha PNG.');
+  return t(st().background.transparent ? 'Cole sobre uma cor clara, para o celular conseguir ler.' : 'Tira a cor de trás, para colar sobre uma arte ou foto.');
+}
+
 function syncOut() {
   const { format, size } = state.output;
   const f = FORMATS[format];
   outUI.format.sync();
   outUI.size.sync();
   outUI.sticker.sync();
+  outUI.clear.sync();
+  outUI.clearNote.textContent = clearHint(format);
   // Fora de uso, a largura fica apagada em vez de sumir: a janela não muda de tamanho sob o cursor.
   outUI.size.hidden = Boolean(f.sheet);
   outUI.size.disabled = !f.raster;

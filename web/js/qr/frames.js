@@ -143,15 +143,17 @@ function clapper(args) {
   const { u, ink } = args;
   const board = label(false)(args);
   const [W, tall, gap, tilt] = [board.w, 3.6 * u, 0.6 * u, 0.16];
-  // Faixa com listras diagonais vazadas; `lean` inclina para um lado ou outro.
+  // Faixa com listras diagonais; `lean` inclina para um lado ou outro. Só as partes cheias
+  // são desenhadas: recortar as vazadas de um retângulo deixaria um fio na borda inclinada.
   const strip = (lean) => {
-    const path = rrect(0, 0, W, tall, 0);
+    const cuts = [[0, 0]];
     const [step, bar] = [4.4 * u, 2.2 * u];
     for (let x = 2.4 * u; x + bar + Math.abs(lean) < W; x += step) {
       const [a, b] = lean > 0 ? [x + lean, x] : [x, x - lean];
-      path.push(...poly([[a, 0], [a + bar, 0], [b + bar, tall], [b, tall]]));
+      cuts.push([a, b], [a + bar, b + bar]);
     }
-    return path;
+    cuts.push([W, W]);
+    return cuts.flatMap(([a, b], i) => (i % 2 ? [] : poly([[a, 0], [cuts[i + 1][0], 0], [cuts[i + 1][1], tall], [b, tall]])));
   };
   const arm = rotate(move(strip(-1.9 * u), 0, -tall), -tilt);
   const b = bounds(arm);

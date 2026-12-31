@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { contrast, darkenTo, hexOfHsv, hsvOf, palette, toHex } from '../web/js/color.js';
 import { readLink, slug } from '../web/js/link.js';
 import { BODY } from '../web/js/qr/body.js';
+import { FRAMES } from '../web/js/qr/frames.js';
 import { buildMatrix } from '../web/js/qr/matrix.js';
 import { drawLoops, outline } from '../web/js/qr/path.js';
 import { buildScene } from '../web/js/qr/scene.js';
@@ -83,6 +84,27 @@ test('cores: conversão, contraste e paleta', () => {
   assert.ok(contrast(darkenTo('#ffd23f', '#ffffff', 4.5), '#ffffff') >= 4.5);
   const data = new Uint8ClampedArray([...Array(60).fill([196, 38, 29, 255]), ...Array(40).fill([18, 71, 156, 255]), ...Array(50).fill([0, 0, 0, 0])].flat());
   assert.deepEqual(palette({ data }), ['#c4261d', '#12479c']);
+});
+
+test('com fundo transparente, nenhuma moldura deixa cor nem fiapos onde não há desenho', () => {
+  const clear = 'rgba(0, 0, 0, 0)';
+  for (const style of Object.keys(FRAMES)) {
+    const draw = (transparent) => rasterize(toSVG(buildScene(fillStyle({ frame: { style }, background: { color: '#ff00ff', transparent } }), LINK, font('gabarito'))), 500, clear);
+    const [full, bare] = [draw(false).data, draw(true)];
+    const { data, width, height } = bare;
+    const alpha = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? 0 : data[(y * width + x) * 4 + 3]);
+    let [left, lint] = [0, 0];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const a = alpha(x, y);
+        const i = (y * width + x) * 4;
+        if (a && full[i] === 255 && full[i + 1] === 0 && full[i + 2] === 255) left++;
+        // A borda suave de um desenho sempre encosta em tinta cheia; um fiapo fica solto.
+        if (a && ![-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => alpha(x + dx, y + dy) > 127))) lint++;
+      }
+    }
+    assert.deepEqual({ left, lint }, { left: 0, lint: 0 }, style);
+  }
 });
 
 test('o SVG escapa o que vem de fora', () => {

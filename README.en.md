@@ -147,6 +147,8 @@ The style you received goes into **My styles**, and your link stays where it was
 | **JPG** | Places that do not take PNG |
 | **A4 sheet** | Printing at home and cutting out. A PDF at actual size, with stickers from 3 to 9 cm |
 
+To place the QR over artwork, turn on **Transparent background** in the **Export** window. It applies to **Copy image** and to every format except JPG, which can’t be transparent.
+
 ## Why it feels good
 
 - **Direct.** The link you paste is the one the phone opens. If you paste a shortener, My QR tells you that somebody is in between.

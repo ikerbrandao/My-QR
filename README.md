@@ -151,6 +151,8 @@ O estilo recebido entra em **Meus estilos**, e o seu link continua no lugar. Se 
 
 A janela **Exportar** diz o menor tamanho em que vale a pena imprimir e até onde o PNG continua nítido.
 
+Para colar o QR sobre uma arte, ligue **Fundo transparente** ali mesmo. Vale para **Copiar imagem** e para todos os formatos, menos o JPG, que não aceita transparência.
+
 ## Por que é bom de usar
 
 - **Direto.** O link que você cola é o que o celular abre. Se você colar um encurtador, o My QR avisa que há alguém no meio.

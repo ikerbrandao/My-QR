@@ -3,6 +3,7 @@
 import { KINDS } from './content.js';
 import { FORMATS, SIZES } from './export.js';
 import { getLang, t } from './i18n/index.js';
+import { onSite } from './keep.js';
 import { BODY } from './qr/body.js';
 import { BORDER, CENTER } from './qr/eyes.js';
 import { FRAMES } from './qr/frames.js';
@@ -83,7 +84,8 @@ function cleanValues(kind, raw) {
   return out;
 }
 
-const pack = (data) => JSON.stringify({ tipo: 'myqr', versao: VERSION, como_abrir: t('Solte este arquivo na página do My QR. Para instalar: {site}', { site: 'https://github.com/ikerbrandao/My-QR' }), ...data }, null, 1);
+const SITE = onSite ? `${location.origin}/editor` : 'https://usemyqr.pages.dev/editor';
+const pack = (data) => JSON.stringify({ tipo: 'myqr', versao: VERSION, como_abrir: t('Solte este arquivo na página do My QR: {site}', { site: SITE }), ...data }, null, 1);
 
 /** Só a aparência: nem o conteúdo do QR code nem os outros estilos vão junto. */
 export const packStyle = (name, style) => pack({ nome: name, estilo: cleanStyle(style) });

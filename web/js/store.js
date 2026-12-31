@@ -1,4 +1,5 @@
 import { KINDS } from './content.js';
+import { onSite, read, saveLang, write } from './keep.js';
 import { DEFAULT_STYLE, FIRST_STYLE, fillStyle, speak } from './style.js';
 
 const listeners = new Set();
@@ -22,22 +23,21 @@ const emit = (what) => listeners.forEach((fn) => fn(what));
 export const subscribe = (fn) => listeners.add(fn);
 
 const payload = () => JSON.stringify({ versao: 1, ...(state.lang && { lang: state.lang }), kind: state.kind, values: state.values, style: state.style, saved: state.saved, output: state.output });
-const put = (extra) => fetch('/api/dados', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: payload(), ...extra });
 
 function persist() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => flush().catch(onSaveError), 500);
 }
 
-/** Grava já, e reclama se o My QR não estiver mais rodando no terminal. */
+/** Grava já, e reclama se não der: o terminal foi fechado, ou o navegador não deixa. */
 async function flush() {
   clearTimeout(saveTimer);
   saveTimer = 0;
-  const r = await put();
-  if (!r.ok) throw new Error(r.status);
+  await write(payload());
 }
 
 export async function setLangChoice(lang) {
+  if (onSite) return saveLang(lang);
   const before = state.lang;
   state.lang = lang;
   try {
@@ -50,8 +50,7 @@ export async function setLangChoice(lang) {
 
 export async function load(onError) {
   onSaveError = onError;
-  const r = await fetch('/api/dados');
-  const d = await r.json();
+  const d = await read();
   state.lang = d.lang || null;
   if (KINDS[d.kind]) state.kind = d.kind;
   if (d.values && typeof d.values === 'object') state.values = d.values;
@@ -60,7 +59,7 @@ export async function load(onError) {
   if (Array.isArray(d.saved)) state.saved = d.saved.map((s) => ({ ...s, style: fillStyle(s.style) }));
   if (d.output) state.output = { ...state.output, ...d.output };
   addEventListener('pagehide', () => {
-    if (saveTimer) put({ keepalive: true }).catch(() => {});
+    if (saveTimer) write(payload(), true).catch(() => {});
   });
 }
 

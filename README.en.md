@@ -7,7 +7,11 @@
 
 <p align="center">
   <b>Your link, your look.</b><br>
-  A QR code editor that runs on your computer and opens your site directly.
+  An editor for good-looking QR codes that open your site directly.
+</p>
+
+<p align="center">
+  <a href="https://usemyqr.pages.dev"><b>Open My QR</b></a>
 </p>
 
 <p align="center">
@@ -21,56 +25,22 @@
 </p>
 
 <p align="center">
-  <img src="assets/en/tour.gif" alt="Typing myqr in a terminal, pasting a link, trying presets, adding an icon and a frame, seeing it on a package and downloading" width="860">
+  <img src="assets/en/tour.gif" alt="Opening the My QR site, pasting a link, trying presets, adding an icon and a frame, seeing it on a package and downloading" width="860">
 </p>
 
 Many generators of good-looking QR codes charge a subscription and store their own address in the drawing, not yours. Whoever scans it goes through a page in between, and what you have already printed depends on that service staying online.
 
-My QR stores your link in the drawing itself. You type `myqr`, paste the address, choose how it looks and download.
-
-## Install
-
-You need [Node.js](https://nodejs.org) 18 or newer. On Windows, macOS or Linux:
-
-```sh
-npm install -g https://github.com/ikerbrandao/My-QR/releases/latest/download/myqr.tgz
-```
-
-Then type `myqr`. That is the whole setup: 1.5 MB and no other dependencies.
-
-<details>
-<summary>Update, uninstall and the development version</summary>
-
-<br>
-
-When a new version is out, `myqr` asks before opening whether you want to update. Pick **Update now**, and it installs the new version and opens straight into it. To update without waiting for the question, run `myqr --update`. Your styles stay where they are.
-
-To uninstall, `npm uninstall -g myqr`. Your styles are in the `.myqr` folder inside your user folder, which you can delete too.
-
-For what is not in a release yet, with [Git](https://git-scm.com) installed:
-
-```sh
-npm install -g git+https://github.com/ikerbrandao/My-QR.git
-```
-
-</details>
+My QR stores your link in the drawing itself. You paste the address, choose how it looks and download.
 
 ## Use
+
+Open **[usemyqr.pages.dev](https://usemyqr.pages.dev)** on your computer or phone. There is nothing to install and no sign-up.
 
 1. **Paste** the link, or pick another kind of content: WhatsApp, Wi-Fi, a contact, Pix or a list.
 2. **Choose** a preset and change what you like. Any change to the look can be undone.
 3. **Download** as PNG, JPG, SVG or PDF, or as an A4 sheet of stickers.
 
-`myqr mysite.com` opens with the link filled in. Press Ctrl+C in the terminal to quit.
-
-| Option | What it does |
-|---|---|
-| `--port 5000` | Uses another local port. The default is 2347 |
-| `--no-open` | Only shows the address, without opening the browser |
-| `--update` | Installs the latest version |
-| `--help` | Lists the options |
-
-The editor and the terminal speak English and Portuguese. They follow your computer's language, and you can switch at the top of the page.
+My QR speaks English and Portuguese. It follows your browser's language, and you can switch at the top of the page.
 
 ## More than links
 
@@ -122,20 +92,18 @@ Under the preview, pick **Poster**, **Card** or **Package** and your QR code sho
 
 ## Share, or carry on later
 
-On this computer there is nothing to do: open it again and everything is as you left it. For the rest, click **Share**.
+Open it again in the same browser and everything is as you left it. For the rest, click **Share**.
 
 | You want | Click | What goes in the file |
 |---|---|---|
 | Someone else to use your look | **Download style** | Colors, shapes, frame with its text, and logo. Your content stays out |
 | To carry on at another computer | **Download everything** | The QR code as it is on screen and, if you like, the styles you saved |
 
-Both give you a `.myqr` file to send by email, chat or USB stick. To open it, drop it on the My QR page or name it in the terminal:
-
-```bash
-myqr anas-party.myqr
-```
+Both give you a `.myqr` file to send by email, chat or USB stick. To open it, drop it on the My QR page.
 
 The style you received goes into **My styles**, and your link stays where it was. If you do not like it, click **Undo**.
+
+**Download everything** is also your backup: clearing your browser's data erases the styles saved on the site, and Safari may erase them after some days without a visit.
 
 ## Which file to download
 
@@ -155,9 +123,50 @@ Some apps put a background of their own behind a pasted image. If that happens, 
 
 - **Direct.** The link you paste is the one the phone opens. If you paste a shortener, My QR tells you that somebody is in between.
 - **Yours.** No sign-up, no subscription, no watermark. The QR code does not expire.
-- **Private.** Everything happens on your computer, and nothing you do is sent to the internet. Once installed, it works offline. The only request goes to GitHub, once a day, to ask whether there is a new version, and [you can turn it off](#new-version).
+- **Private.** Everything happens in your browser. What you type, your logo and your QR codes are not sent anywhere: the site only delivers the page.
 - **Sharp.** Modules, frames and letters are drawn as vectors, with no seams between the squares.
-- **Light.** Nothing else to install, nothing to configure.
+- **Light.** Nothing to install, nothing to configure. It works on computers and phones.
+
+<a id="install"></a>
+## On your computer, if you prefer
+
+The same editor also runs without the site. It is worth it to work offline, to open it from a terminal, or to keep your styles in a file of yours instead of the browser's storage.
+
+Only here do you need [Node.js](https://nodejs.org) 18 or newer. On Windows, macOS or Linux:
+
+```sh
+npm install -g https://github.com/ikerbrandao/My-QR/releases/latest/download/myqr.tgz
+```
+
+Then type `myqr`. That is the whole setup: 1.5 MB and no other dependencies.
+
+<details>
+<summary>Update, uninstall and the development version</summary>
+
+<br>
+
+When a new version is out, `myqr` asks before opening whether you want to update. Pick **Update now**, and it installs the new version and opens straight into it. To update without waiting for the question, run `myqr --update`. Your styles stay where they are.
+
+To uninstall, `npm uninstall -g myqr`. Your styles are in the `.myqr` folder inside your user folder, which you can delete too.
+
+For what is not in a release yet, with [Git](https://git-scm.com) installed:
+
+```sh
+npm install -g git+https://github.com/ikerbrandao/My-QR.git
+```
+
+</details>
+
+`myqr mysite.com` opens with the link filled in, and `myqr anas-party.myqr` opens a file someone sent you. Press Ctrl+C in the terminal to quit.
+
+Once installed, it works offline. The only request goes to GitHub, once a day, to ask whether there is a new version, and [you can turn it off](#new-version).
+
+| Option | What it does |
+|---|---|
+| `--port 5000` | Uses another local port. The default is 2347 |
+| `--no-open` | Only shows the address, without opening the browser |
+| `--update` | Installs the latest version |
+| `--help` | Lists the options |
 
 ## Questions
 
@@ -186,7 +195,7 @@ About 2 cm, for someone holding the phone near it. To be read from afar, count o
 </details>
 
 <details>
-<summary><b>PowerShell says that running scripts is disabled</b></summary>
+<summary><b>When installing, PowerShell says that running scripts is disabled</b></summary>
 <br>
 
 That is a Windows rule that affects `npm`, not My QR. Open the Command Prompt (`cmd`) and run the same command there, or type `npm.cmd` and `myqr.cmd` instead of `npm` and `myqr`.
@@ -213,7 +222,11 @@ Yes. What you make is yours, and the fonts that come with it allow commercial us
 <summary><b>Where does My QR keep its things?</b></summary>
 <br>
 
-In the `.myqr` folder inside your user folder: what you typed last, the current style and the ones you saved. That includes the Wi-Fi password and the Pix key, so on macOS and Linux only your account can open the file. To keep it elsewhere, set the environment variable `MYQR_HOME`.
+On the site, in your browser's storage, on this device. Nothing goes to a server, so your styles do not show up on another computer: take them with **Share**, then **Download everything**.
+
+Installed on your computer, in the `.myqr` folder inside your user folder. On macOS and Linux only your account can open the file. To keep it elsewhere, set the environment variable `MYQR_HOME`.
+
+Either way it keeps what you typed last, the current style and the ones you saved. That includes the Wi-Fi password and the Pix key: on a borrowed computer, clear the site's data when you finish.
 
 </details>
 
@@ -231,6 +244,10 @@ Set the environment variable `MYQR_NO_UPDATE=1`, and My QR makes no request at a
 Bug reports, ideas and new drawings are welcome in the [issues](https://github.com/ikerbrandao/My-QR/issues), in English or Portuguese. A new frame or shape is one function in one file: it shows up in the editor by itself, and the tests check that it can be read. Translating it into another language is one file too. [CONTRIBUTING.md](CONTRIBUTING.md) shows the way.
 
 If My QR saved you from one more subscription, a star helps other people find it.
+
+## Support
+
+My QR is free and stays free. If it helped you, you can [buy me a coffee](https://usemyqr.pages.dev/#apoie) with any amount. Pix needs a Brazilian bank account; from elsewhere, a star helps too.
 
 ## Thanks
 

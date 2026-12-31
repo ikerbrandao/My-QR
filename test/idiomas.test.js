@@ -9,7 +9,7 @@ import { web } from './helpers.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]));
-const code = [...files(web('js')).filter((f) => !f.includes(`${path.sep}i18n${path.sep}`)), path.join(root, 'bin/myqr.js')].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+const code = [...files(web('js')), ...files(web('home')).filter((f) => f.endsWith('.js'))].filter((f) => !f.includes(`${path.sep}i18n${path.sep}`)).concat(path.join(root, 'bin/myqr.js')).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 
 /** Primeiro argumento da chamada que começa em `from`. */
 function firstArg(text, from) {
@@ -36,8 +36,12 @@ export function wordsInCode() {
   for (const m of code.matchAll(/(?:\b(?:"?label"?|title|placeholder|ask|call|takes|hint|why|where):\s*|(?:group|section|color|pick)\()(?:'([^']+)'|"([^"]+)")/g)) add([m[1] ?? m[2]]);
   for (const m of code.matchAll(/need\('\w+', '([^']+)'|key: [^,]+, type: '([^']+)'|frame: \{ style: '\w+', text: '([^']+)'/g)) add([m[1] ?? m[2] ?? m[3]]);
   for (const m of code.matchAll(/const (?:SHOTS|why) = [^;]*;/g)) add(literals(m[0].replace(/=== '[^']*'/g, '')));
-  const page = fs.readFileSync(web('index.html'), 'utf8');
-  for (const m of page.matchAll(/aria-label="([^"]+)" data-t|data-t>([^<]+)</g)) add([m[1] ?? m[2]]);
+  for (const page of ['index.html', 'editor.html', '404.html']) {
+    // Uma etiqueta de cada vez: data-t="alt" traduz o atributo alt, e data-t sozinho, o texto.
+    for (const [tag, attr, text] of fs.readFileSync(web(page), 'utf8').matchAll(/<[^>]*\bdata-t(?:="([\w-]+)")?>([^<]*)/g)) {
+      add([attr ? tag.match(new RegExp(`\\b${attr}="([^"]+)"`))[1] : text]);
+    }
+  }
   return [...found];
 }
 

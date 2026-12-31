@@ -47,6 +47,14 @@ test('entrega a página e os arquivos com o tipo certo', async () => {
   assert.equal((await call('/nada.js')).status, 404);
 });
 
+test('o comando abre direto no editor, com a marca de quem tem servidor local', async () => {
+  for (const p of ['/', '/editor', '/?abrir']) {
+    const { text } = await call(p, { headers: { 'Accept-Language': 'en-US,en;q=0.9' } });
+    assert.match(text, /<html lang="en" data-local>/, p);
+    assert.match(text, /src="\/js\/app\.js"/, p);
+  }
+});
+
 test('não sai da pasta web', async () => {
   for (const p of ['/../package.json', '/%2e%2e/src/server.js', '/..%2f..%2fetc%2fpasswd', '/js']) {
     assert.equal((await call(p)).status, 404, p);

@@ -1,7 +1,8 @@
 import { FORMATS, SIZES, download, exportFile, exportSheet, printSize } from './export.js';
 import { fontNow, loadFont } from './fonts.js';
 import { KINDS, buildContent } from './content.js';
-import { LANGS, getLang, number, t } from './i18n/index.js';
+import { LANGS, getLang, number, t, translatePage } from './i18n/index.js';
+import { onSite } from './keep.js';
 import { decodeText, readList } from './list.js';
 import { slug } from './link.js';
 import { logoAgain, logoFromFile, logoFromIcon } from './logo.js';
@@ -894,6 +895,9 @@ function suggestedColors() {
 
 // ---------- idioma e versão nova ----------
 
+/** No site, quem guarda é o navegador, e ele pode recusar: janela anônima, dados bloqueados. */
+const siteRefused = () => t('Este navegador não está deixando o site guardar nada. Você ainda pode criar e baixar.');
+
 function buildBrandLinks() {
   const other = Object.keys(LANGS).find((id) => id !== getLang());
   $('.brand-links').prepend(h('button', {
@@ -903,7 +907,7 @@ function buildBrandLinks() {
         await setLangChoice(other);
         location.reload();
       } catch {
-        toast(t('O My QR foi fechado no terminal. Rode myqr de novo para trocar o idioma.'));
+        toast(onSite ? siteRefused() : t('O My QR foi fechado no terminal. Rode myqr de novo para trocar o idioma.'));
       }
     },
   }, LANGS[other]));
@@ -931,21 +935,13 @@ async function lookForNews() {
   });
 }
 
-/** Os poucos textos que já vêm no HTML: data-t diz qual atributo traduzir, ou o conteúdo. */
-function translatePage() {
-  for (const el of document.querySelectorAll('[data-t]')) {
-    const attr = el.dataset.t;
-    if (attr) el.setAttribute(attr, t(el.getAttribute(attr)));
-    else el.textContent = t(el.textContent);
-  }
-}
-
 async function start() {
   for (const id of Object.keys(FONTS)) {
     document.fonts.add(new FontFace(`frase-${id}`, `url(/fonts/frase/${id}.ttf)`, { display: 'swap' }));
   }
   translatePage();
   buildBrandLinks();
+  if (onSite) $('.goal h1').replaceChildren(h('a', { href: '/', title: t('Página inicial') }, $('.goal h1 img')));
   tabBar($('.kinds'), { label: 'O que o QR code guarda', items: Object.entries(KINDS).map(([id, k]) => ({ id, label: k.label })), panel: 'ask', select: pickKind });
   tabBar($('.tabs'), { label: 'Partes do QR code', items: TABS, panel: 'pane', select: selectTab });
   buildGround();
@@ -957,15 +953,15 @@ async function start() {
   let warned = false;
   try {
     await load(() => {
-      if (!warned) toast(t('O My QR foi fechado no terminal. Você ainda pode baixar, mas os estilos não serão salvos.'));
+      if (!warned) toast(onSite ? siteRefused() : t('O My QR foi fechado no terminal. Você ainda pode baixar, mas os estilos não serão salvos.'));
       warned = true;
     });
   } catch {
-    toast(t('Não consegui abrir seus estilos salvos. Rode myqr de novo no terminal.'));
+    toast(onSite ? siteRefused() : t('Não consegui abrir seus estilos salvos. Rode myqr de novo no terminal.'));
   }
   const asked = new URLSearchParams(location.search);
   const given = asked.get('link');
-  if (location.search) window.history.replaceState(null, '', '/');
+  if (location.search) window.history.replaceState(null, '', location.pathname);
   if (given) {
     setKind('link');
     setValue('url', given);
@@ -989,6 +985,7 @@ async function start() {
   addEventListener('resize', () => queue(paintPlace));
   // As fotos ficam na memória: a prévia em uso abre na hora e continua sem o terminal.
   setTimeout(() => Object.keys(PLACES).forEach((id) => loadPhoto(id).catch(() => {})), 600);
+  if (onSite) return;
   if (asked.has('abrir')) fetch('/api/arquivo').then((r) => r.text()).then((s) => s && openShared(s)).catch(() => {});
   lookForNews();
 }

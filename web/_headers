@@ -1,0 +1,16 @@
+# O que a Cloudflare manda junto com cada arquivo. A regra de segurança é a mesma do
+# servidor local, em src/server.js, e um teste confere.
+/*
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; connect-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+
+# Endereços de teste, como abc123.usemyqr.pages.dev, ficam fora das buscas.
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+/fonts/*
+  Cache-Control: public, max-age=604800
+
+/photos/*
+  Cache-Control: public, max-age=604800

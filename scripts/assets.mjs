@@ -1,10 +1,11 @@
-// Desenha as imagens do README com o próprio My QR. Todo QR code daqui é de verdade
-// e abre o repositório; o script falha se algum não puder ser lido.
+// Desenha as imagens do README e a capa do site com o próprio My QR. Todo QR code daqui é
+// de verdade e abre o repositório ou o site; o script falha se algum não puder ser lido.
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { checkImage, TEST_SCALE } from '../web/js/check.js';
 import { move, rect, toD } from '../web/js/qr/path.js';
 import { buildScene } from '../web/js/qr/scene.js';
+import { textPath } from '../web/js/qr/text.js';
 import { svgBody, toSVG } from '../web/js/render/svg.js';
 import { DEFAULT_LOGO, MODELS, fillStyle } from '../web/js/style.js';
 import { font, rasterize, read } from '../test/helpers.js';
@@ -14,10 +15,10 @@ const out = (name) => fileURLToPath(new URL(`../assets/${name}`, import.meta.url
 const model = (id) => MODELS.find((m) => m.id === id);
 const withIcon = (style, icon, color) => ({ ...style, logo: { ...DEFAULT_LOGO, icon, color, size: 0.24 } });
 
-async function draw(style) {
+async function draw(style, link = LINK) {
   const full = fillStyle(style);
-  const scene = buildScene(full, LINK, font(full.frame.font));
-  const { passed } = await checkImage(rasterize(toSVG(scene), scene.w * TEST_SCALE), read, LINK);
+  const scene = buildScene(full, link, font(full.frame.font));
+  const { passed } = await checkImage(rasterize(toSVG(scene), scene.w * TEST_SCALE), read, link);
   if (passed < 3) throw new Error(`QR code do README passou em ${passed} de 3 leituras`);
   return scene;
 }
@@ -77,4 +78,18 @@ for (const [i, [id, change = (s) => s]] of wall.entries()) {
 const gallery = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${T * 4} ${T * 2}">${tiles.join('')}</svg>`;
 const { Resvg } = await import('@resvg/resvg-js');
 await fs.writeFile(out('exemplos.png'), new Resvg(gallery, { fitTo: { mode: 'width', value: 1600 } }).render().asPng());
+
+// ---------- capa do site ----------
+
+// O que aparece quando alguém manda o endereço numa conversa. O QR code abre o site.
+const { homepage } = JSON.parse(await fs.readFile(new URL('../package.json', import.meta.url), 'utf8'));
+const [CW, CH] = [1200, 630];
+const LONG = 'com a sua cara.';
+const phrase = (text, y) => {
+  const w = (510 * font('gabarito').getAdvanceWidth(text, 100)) / font('gabarito').getAdvanceWidth(LONG, 100);
+  return `<path d="${toD(move(textPath(font('gabarito'), text, w, 200), 60 + w / 2, y))}"/>`;
+};
+const cover = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}"><path fill="#ffe53b" d="M0 0H${CW}V${CH}H0z"/><path fill="${model('safra').wall}" d="M630 0H${CW}V${CH}H630z"/>`
+  + `<g transform="translate(60 60) scale(1.6)">${word}</g>${phrase('Seu link,', 422)}${phrase(LONG, 506)}${fit(await draw(model('safra').style, homepage), 700, 100, 430)}</svg>`;
+await fs.writeFile(fileURLToPath(new URL('../web/home/capa.png', import.meta.url)), new Resvg(cover, { fitTo: { mode: 'width', value: CW } }).render().asPng());
 console.log('assets/ atualizado');

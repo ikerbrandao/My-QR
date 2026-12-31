@@ -149,7 +149,7 @@ O estilo recebido entra em **Meus estilos**, e o seu link continua no lugar. Se 
 | **JPG** | Onde o PNG não é aceito |
 | **Folha A4** | Imprimir em casa e recortar. PDF em tamanho real, com adesivos de 3 a 9 cm |
 
-A tela diz o menor tamanho em que vale a pena imprimir e até onde o PNG continua nítido.
+A janela **Exportar** diz o menor tamanho em que vale a pena imprimir e até onde o PNG continua nítido.
 
 ## Por que é bom de usar
 

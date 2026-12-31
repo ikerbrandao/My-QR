@@ -19,6 +19,12 @@ test('o endereço do site é o mesmo em todo lugar', () => {
   }
 });
 
+test('a Cloudflare publica só a pasta web, no projeto do endereço', () => {
+  const config = JSON.parse(file('wrangler.jsonc').replace(/^\s*\/\/.*$/gm, ''));
+  assert.equal(config.pages_build_output_dir, 'web');
+  assert.equal(`https://${config.name}.pages.dev`, homepage);
+});
+
 test('o site segue a mesma regra de segurança do servidor local', () => {
   assert.equal(file('web/_headers').match(/Content-Security-Policy: (.+)/)[1], CSP);
 });

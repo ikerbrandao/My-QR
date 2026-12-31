@@ -1,0 +1,6 @@
+{
+  // O site, na Cloudflare Pages: só a pasta web, sem build. Vale mais que o painel.
+  "name": "meuqr",
+  "pages_build_output_dir": "web",
+  "compatibility_date": "2026-12-01"
+}

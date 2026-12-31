@@ -147,6 +147,10 @@ The style you received goes into **My styles**, and your link stays where it was
 | **JPG** | Places that do not take PNG |
 | **A4 sheet** | Printing at home and cutting out. A PDF at actual size, with stickers from 3 to 9 cm |
 
+**Transparent background**, in the **Export** window, removes what is behind the drawing. With a frame, only the area around it goes, and the QR code keeps its own background; to remove that too, go to **Shape**. It applies to **Copy image** and to every format except JPG.
+
+Some apps put a background of their own behind a pasted image. If that happens, download the PNG and send it as a file.
+
 ## Why it feels good
 
 - **Direct.** The link you paste is the one the phone opens. If you paste a shortener, My QR tells you that somebody is in between.

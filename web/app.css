@@ -147,6 +147,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 3px sol
 .toggle input:checked { border-color: var(--ink); background: var(--mark); }
 .toggle input:checked::after { translate: 18px 0; background: var(--ink); }
 .toggle label { cursor: pointer; font-weight: 500; }
+.toggle p { color: var(--soft); text-wrap: pretty; }
 
 .color-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; text-align: left; border: 1.5px solid #8b9399; border-radius: 6px; background: #fff; }
 .color-btn:hover { background: var(--tile); }

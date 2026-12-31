@@ -39,7 +39,7 @@ export function cleanStyle(raw, lost = () => {}) {
       gradient: one(body.gradient, ['nenhum', 'linear', 'radial'], D.body.gradient),
       color2: hex(body.color2, D.body.color2), angle: between(body.angle, 0, 360, D.body.angle),
     },
-    background: { color: hex(background.color, D.background.color), transparent: background.transparent === true },
+    background: { color: hex(background.color, D.background.color), transparent: background.transparent === true, around: background.around === true },
     eyes: {
       border: key(eyes.border, BORDER, D.eyes.border), center: key(eyes.center, CENTER, D.eyes.center), sameColor: eyes.sameColor !== false,
       borderColor: hex(eyes.borderColor, D.eyes.borderColor), centerColor: hex(eyes.centerColor, D.eyes.centerColor),

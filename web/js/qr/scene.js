@@ -82,7 +82,8 @@ export function buildScene(style, link, font = null) {
     })
     : { w: S, h: S, x: 0, y: 0, items: bg ? [{ path: rect(0, 0, S, S), fill: bg }] : [] };
 
-  const items = [...outer.items];
+  const fillAround = frame.draw && bg && style.background.around;
+  const items = [...(fillAround ? [{ path: rect(0, 0, outer.w, outer.h), fill: bg }] : []), ...outer.items];
   const [ox, oy] = [outer.x + quiet, outer.y + quiet];
   const box = logoBox(style.logo, n);
   const cleared = clearing(style.logo, box);

@@ -11,7 +11,7 @@ import { checkUpdate, hush, install, isInstalled, needsAdmin, packageOf, reopen,
 import { getLang, t } from '../web/js/i18n/index.js';
 
 const { version } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const DEFAULT_PORT = 4747;
+const DEFAULT_PORT = 2347;
 const PATIENCE = 1500; // quanto a abertura espera pelo GitHub, em milissegundos
 
 useSystemLang();

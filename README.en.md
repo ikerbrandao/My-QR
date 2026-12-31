@@ -65,7 +65,7 @@ npm install -g git+https://github.com/ikerbrandao/My-QR.git
 
 | Option | What it does |
 |---|---|
-| `--port 5000` | Uses another local port. The default is 4747 |
+| `--port 5000` | Uses another local port. The default is 2347 |
 | `--no-open` | Only shows the address, without opening the browser |
 | `--update` | Installs the latest version |
 | `--help` | Lists the options |

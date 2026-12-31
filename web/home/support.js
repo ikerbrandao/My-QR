@@ -4,9 +4,9 @@ import { t } from '../js/i18n/index.js';
 import { MODELS } from '../js/style.js';
 
 /** Quem recebe. A chave fica pública: use uma aleatória, criada no app do banco. */
-export const PIX = { key: '', name: '', city: '' };
+export const PIX = { key: '4d658c22-7941-41ac-81db-3f48c2ba5eea', name: 'Iker M P Brandao', city: 'Sao Jose dos' };
 /** Usuário do GitHub Sponsors, para quem apoia de fora do Brasil. */
-export const SPONSORS = '';
+export const SPONSORS = 'ikerbrandao';
 
 export const AMOUNTS = [
   { value: 5, label: 'Um cafezinho' },

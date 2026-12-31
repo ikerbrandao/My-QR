@@ -259,7 +259,7 @@ Se o My QR livrou você de mais uma assinatura, uma estrela ajuda outras pessoas
 
 ## Apoiar
 
-O My QR é grátis e continua assim. Se ele ajudou você, dá para [me pagar um cafezinho](https://meuqr.pages.dev/#apoie) com um Pix de qualquer valor.
+O My QR é grátis e continua assim. Se ele ajudou você, dá para [me pagar um cafezinho](https://meuqr.pages.dev/#apoie) com um Pix de qualquer valor ou, de fora do Brasil, pelo [GitHub Sponsors](https://github.com/sponsors/ikerbrandao).
 
 ## Obrigado
 

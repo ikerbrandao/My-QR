@@ -247,7 +247,7 @@ If My QR saved you from one more subscription, a star helps other people find it
 
 ## Support
 
-My QR is free and stays free. If it helped you, you can [buy me a coffee](https://meuqr.pages.dev/#apoie) with any amount. Pix needs a Brazilian bank account; from elsewhere, a star helps too.
+My QR is free and stays free. If it helped you, you can buy me a coffee on [GitHub Sponsors](https://github.com/sponsors/ikerbrandao) or, with a Brazilian bank account, [by Pix](https://meuqr.pages.dev/#apoie). A star helps too.
 
 ## Thanks
 

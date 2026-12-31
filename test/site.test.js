@@ -12,7 +12,7 @@ const file = (p) => fs.readFileSync(fileURLToPath(new URL(`../${p}`, import.meta
 const { homepage } = JSON.parse(file('package.json'));
 
 test('o endereço do site é o mesmo em todo lugar', () => {
-  for (const p of ['README.md', 'README.en.md', 'web/index.html', 'web/js/share.js']) {
+  for (const p of ['README.md', 'README.en.md', '.github/FUNDING.yml', 'web/index.html', 'web/js/share.js']) {
     const found = [...file(p).matchAll(/https:\/\/[\w-]+\.pages\.dev/g)].map((m) => m[0]);
     assert.ok(found.length, `${p} não aponta para o site`);
     assert.deepEqual([...new Set(found)], [homepage], p);

@@ -3,45 +3,72 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My QR</title>
+  <title data-t>My QR: QR codes com a sua cara</title>
+  <meta name="description" content="Crie QR codes bonitos que abrem direto o seu site, Pix, WhatsApp ou Wi-Fi. Grátis e sem cadastro." data-t="content">
+  <link rel="canonical" href="https://usemyqr.pages.dev/">
+  <meta property="og:title" content="My QR: QR codes com a sua cara">
+  <meta property="og:description" content="Crie QR codes bonitos que abrem direto o seu site, Pix, WhatsApp ou Wi-Fi. Grátis e sem cadastro.">
+  <meta property="og:url" content="https://usemyqr.pages.dev/">
+  <meta property="og:image" content="https://usemyqr.pages.dev/home/capa.png">
+  <meta name="theme-color" content="#ffe53b">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="/js/i18n/index.js">
+  <link rel="modulepreload" href="/js/i18n/en.js">
   <link rel="stylesheet" href="/app.css">
-  <script type="module" src="/js/app.js"></script>
+  <link rel="stylesheet" href="/home/home.css">
+  <script type="module" src="/home/home.js"></script>
 </head>
 <body>
-  <div class="app">
-    <header class="goal">
-      <div class="brand">
-        <h1><img src="/marca.svg" alt="My QR" width="118" height="38"></h1>
-        <div class="brand-links"><a href="https://github.com/ikerbrandao/My-QR" target="_blank" rel="noopener">GitHub</a></div>
+  <header class="hero">
+    <div class="pitch">
+      <nav class="top">
+        <img src="/marca.svg" alt="My QR" width="118" height="38">
+        <div class="top-links">
+          <a href="https://github.com/ikerbrandao/My-QR">GitHub</a>
+          <a class="top-support" href="#apoie" hidden data-t>Apoiar</a>
+        </div>
+      </nav>
+      <div class="pitch-body">
+        <h1 data-t>Seu link, com a sua cara.</h1>
+        <p class="lead" data-t>Crie QR codes bonitos que abrem direto o seu site, Pix, WhatsApp ou Wi-Fi.</p>
+        <a class="cta" href="/editor" data-t>Criar meu QR code</a>
+        <p data-t>Grátis, sem cadastro e sem marca d’água.</p>
       </div>
-      <div class="kinds"></div>
-      <div class="ask" id="ask" role="tabpanel"></div>
-      <p id="link-note" aria-live="polite"></p>
-    </header>
+    </div>
+    <div class="wall">
+      <div class="print"><svg role="img" aria-label="QR code que abre este site" data-t="aria-label"></svg></div>
+      <div class="wall-foot">
+        <p data-t>Aponte a câmera: ele abre este site no celular.</p>
+        <div class="walls" role="radiogroup" aria-label="Modelos prontos" data-t="aria-label"></div>
+      </div>
+    </div>
+  </header>
 
-    <section class="controls" aria-label="Aparência" data-t="aria-label">
-      <div class="tabs"></div>
-      <div class="pane" id="pane" role="tabpanel" tabindex="-1"></div>
+  <main>
+    <section class="uses">
+      <ul>
+        <li><h2 data-t>Abre direto</h2><p data-t>O QR code guarda o seu endereço, sem ninguém no meio do caminho. Por isso ele não expira.</p></li>
+        <li><h2 data-t>Testado antes de imprimir</h2><p data-t>A cada mudança, um leitor de verdade confere se ele abre de perto, de longe e na sombra.</p></li>
+        <li><h2 data-t>Fica com você</h2><p data-t>Tudo acontece no seu navegador. O que você escreve não é enviado para lugar nenhum.</p></li>
+      </ul>
+      <img src="/home/uso.webp" alt="Três QR codes impressos: num cartaz, num cartão de visita e no rótulo de uma embalagem" width="1800" height="697" loading="lazy" data-t="alt">
     </section>
 
-    <main class="stage">
-      <div class="stage-top">
-        <div class="ground"></div>
-        <div class="history"></div>
+    <section class="support" id="apoie" hidden>
+      <div class="support-ask">
+        <h2 data-t>Gostou? Me paga um cafezinho.</h2>
+        <p class="lead" data-t>O My QR é grátis, sem anúncio e feito por uma pessoa só. Se ele ajudou você, um Pix de qualquer valor ajuda a continuar assim.</p>
+        <div class="support-ways"></div>
       </div>
-      <div class="paper"><svg id="preview" role="img" aria-label="Prévia do QR code" data-t="aria-label"><path class="marks"/><g></g><image preserveAspectRatio="none"/></svg><div class="place" hidden></div></div>
-      <div class="views"></div>
-      <div class="export-open"></div>
-      <div class="proof">
-        <div class="verdict" role="status"></div>
-        <div class="shots" hidden></div>
-      </div>
-    </main>
-  </div>
-  <div class="drop" hidden data-t>Solte aqui a logo, a lista de links ou um arquivo do My QR</div>
+      <div class="cup"><svg role="img" aria-label="QR code do Pix para apoiar o My QR" data-t="aria-label"></svg></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><span data-t>Prefere usar sem internet?</span> <a href="https://github.com/ikerbrandao/My-QR#instalar" data-t>Instale o My QR no computador</a></p>
+    <p><a href="https://github.com/ikerbrandao/My-QR" data-t>Código aberto, com licença MIT</a></p>
+  </footer>
   <div class="toast" role="status" aria-live="polite"></div>
-  <noscript>O My QR precisa de JavaScript para desenhar o QR code. My QR needs JavaScript to draw the QR code.</noscript>
 </body>
 </html>

@@ -1,5 +1,6 @@
 // A janela "Compartilhar": mandar o estilo, levar tudo para outro computador, abrir um arquivo.
 import { t } from '../i18n/index.js';
+import { onSite } from '../keep.js';
 import { toggle } from './controls.js';
 import { h, icon } from './dom.js';
 import { popup } from './popup.js';
@@ -31,7 +32,10 @@ export function shareButton({ now, sendStyle, sendAll, pickFile }) {
   popup(button, box, () => {
     const n = now();
     name.value = n.name;
-    takes.textContent = t('Leva o QR code como está, com {o_que}. Neste computador não precisa: o My QR já guarda tudo sozinho.', { o_que: t(n.takes) });
+    const what = { o_que: t(n.takes) };
+    takes.textContent = onSite
+      ? t('Leva o QR code como está, com {o_que}. É também a sua cópia: o que você faz fica só neste navegador, e some se você limpar os dados dele.', what)
+      : t('Leva o QR code como está, com {o_que}. Neste computador não precisa: o My QR já guarda tudo sozinho.', what);
     saved.hidden = !n.saved;
     saved.sync();
   });

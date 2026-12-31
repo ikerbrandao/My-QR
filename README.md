@@ -7,7 +7,11 @@
 
 <p align="center">
   <b>Seu link, com a sua cara.</b><br>
-  Um editor de QR codes que roda no seu computador e abre direto o seu site.
+  Um editor de QR codes bonitos, que abrem direto o seu site.
+</p>
+
+<p align="center">
+  <a href="https://usemyqr.pages.dev"><b>Abrir o My QR</b></a>
 </p>
 
 <p align="center">
@@ -21,56 +25,22 @@
 </p>
 
 <p align="center">
-  <img src="assets/tour.gif" alt="Digitando myqr no terminal, colando um link, trocando de modelo, pondo um ícone e uma moldura, vendo o resultado numa embalagem e baixando" width="860">
+  <img src="assets/tour.gif" alt="Abrindo o site do My QR, colando um link, trocando de modelo, pondo um ícone e uma moldura, vendo o resultado numa embalagem e baixando" width="860">
 </p>
 
 Muitos geradores de QR code bonito cobram assinatura e gravam no desenho o endereço deles, não o seu. Quem escaneia passa por uma página no meio do caminho, e o que você já imprimiu depende de o serviço continuar no ar.
 
-O My QR grava o seu link no próprio desenho. Você digita `myqr`, cola o endereço, escolhe a aparência e baixa.
-
-## Instalar
-
-Você precisa do [Node.js](https://nodejs.org) 18 ou mais novo. No Windows, no macOS ou no Linux:
-
-```sh
-npm install -g https://github.com/ikerbrandao/My-QR/releases/latest/download/myqr.tgz
-```
-
-Depois digite `myqr`. É só isso: são 1,5 MB, sem outras dependências.
-
-<details>
-<summary>Atualizar, desinstalar e usar a versão em desenvolvimento</summary>
-
-<br>
-
-Quando sai uma versão nova, o `myqr` pergunta antes de abrir se você quer atualizar. Escolha **Atualizar agora**, e ele instala e abre já na versão nova. Para atualizar sem esperar a pergunta, rode `myqr --atualizar`. Seus estilos continuam lá.
-
-Para desinstalar, `npm uninstall -g myqr`. Seus estilos ficam na pasta `.myqr`, dentro da sua pasta de usuário, e você pode apagá-la também.
-
-Para usar o que ainda não virou versão, com o [Git](https://git-scm.com) instalado:
-
-```sh
-npm install -g git+https://github.com/ikerbrandao/My-QR.git
-```
-
-</details>
+O My QR grava o seu link no próprio desenho. Você cola o endereço, escolhe a aparência e baixa.
 
 ## Usar
+
+Abra **[usemyqr.pages.dev](https://usemyqr.pages.dev)** no computador ou no celular. Não há nada para instalar e nenhum cadastro para fazer.
 
 1. **Cole** o link, ou escolha outro conteúdo: WhatsApp, Pix, Wi-Fi, contato ou uma lista.
 2. **Escolha** um modelo pronto e mude o que quiser. Qualquer mudança no visual pode ser desfeita.
 3. **Baixe** em PNG, JPG, SVG ou PDF, ou numa folha A4 de adesivos.
 
-`myqr meusite.com.br` já abre com o link preenchido. Para encerrar, aperte Ctrl+C no terminal.
-
-| Opção | O que faz |
-|---|---|
-| `--porta 5000` | Usa outra porta local. O padrão é 2347 |
-| `--nao-abrir` | Só mostra o endereço, sem abrir o navegador |
-| `--atualizar` | Instala a última versão |
-| `--ajuda` | Lista as opções |
-
-O editor e o terminal falam português e inglês. Eles seguem o idioma do seu computador, e você troca no alto da página.
+O My QR fala português e inglês. Ele segue o idioma do seu navegador, e você troca no alto da página.
 
 ## Mais do que links
 
@@ -124,20 +94,18 @@ Embaixo da prévia, escolha **Cartaz**, **Cartão** ou **Embalagem** e o seu QR 
 
 ## Compartilhar e continuar depois
 
-Neste computador não é preciso fazer nada: ao abrir de novo, está tudo como você deixou. Para o resto, clique em **Compartilhar**.
+Ao abrir de novo no mesmo navegador, está tudo como você deixou. Para o resto, clique em **Compartilhar**.
 
 | Você quer | Clique em | O que vai no arquivo |
 |---|---|---|
 | Que outra pessoa use o seu visual | **Baixar estilo** | Cores, formas, moldura com a frase e logo. O seu conteúdo fica de fora |
 | Seguir o trabalho em outro computador | **Baixar tudo** | O QR code como está na tela e, se você quiser, os estilos que salvou |
 
-Os dois baixam um arquivo `.myqr`, que vai por e-mail, WhatsApp ou pendrive. Para abrir, solte-o na página do My QR ou passe o nome dele no terminal:
-
-```bash
-myqr festa-da-ana.myqr
-```
+Os dois baixam um arquivo `.myqr`, que vai por e-mail, WhatsApp ou pendrive. Para abrir, solte-o na página do My QR.
 
 O estilo recebido entra em **Meus estilos**, e o seu link continua no lugar. Se não gostar, clique em **Desfazer**.
+
+**Baixar tudo** é também a sua cópia de segurança: limpar os dados do navegador apaga os estilos salvos no site, e o Safari pode apagá-los depois de alguns dias sem visita.
 
 ## Qual arquivo baixar
 
@@ -159,9 +127,50 @@ Alguns aplicativos põem um fundo próprio na imagem colada. Se acontecer, baixe
 
 - **Direto.** O link que você cola é o que o celular abre. Se você colar um encurtador, o My QR avisa que há alguém no meio.
 - **Seu.** Sem conta, sem assinatura, sem marca d'água. O QR code não expira.
-- **Particular.** Tudo acontece no seu computador, e nada do que você faz é enviado para a internet. Depois de instalado, funciona sem conexão. A única consulta é ao GitHub, uma vez por dia, para saber se saiu versão nova, e [dá para desligar](#versao-nova).
+- **Particular.** Tudo acontece no seu navegador. O que você escreve, a logo e os QR codes não são enviados para lugar nenhum: o site só entrega a página.
 - **Nítido.** Módulos, molduras e letras são desenhados como vetor, sem emendas entre os quadradinhos.
-- **Leve.** Nenhuma dependência para rodar, nada para configurar.
+- **Leve.** Nada para instalar, nada para configurar. Funciona no computador e no celular.
+
+<a id="instalar"></a>
+## No seu computador, se preferir
+
+O mesmo editor também roda sem o site. Vale a pena para usar sem internet, abrir pelo terminal ou guardar os estilos num arquivo seu, e não na memória do navegador.
+
+Só aqui você precisa do [Node.js](https://nodejs.org) 18 ou mais novo. No Windows, no macOS ou no Linux:
+
+```sh
+npm install -g https://github.com/ikerbrandao/My-QR/releases/latest/download/myqr.tgz
+```
+
+Depois digite `myqr`. É só isso: são 1,5 MB, sem outras dependências.
+
+<details>
+<summary>Atualizar, desinstalar e usar a versão em desenvolvimento</summary>
+
+<br>
+
+Quando sai uma versão nova, o `myqr` pergunta antes de abrir se você quer atualizar. Escolha **Atualizar agora**, e ele instala e abre já na versão nova. Para atualizar sem esperar a pergunta, rode `myqr --atualizar`. Seus estilos continuam lá.
+
+Para desinstalar, `npm uninstall -g myqr`. Seus estilos ficam na pasta `.myqr`, dentro da sua pasta de usuário, e você pode apagá-la também.
+
+Para usar o que ainda não virou versão, com o [Git](https://git-scm.com) instalado:
+
+```sh
+npm install -g git+https://github.com/ikerbrandao/My-QR.git
+```
+
+</details>
+
+`myqr meusite.com.br` já abre com o link preenchido, e `myqr festa-da-ana.myqr` abre um arquivo que você recebeu. Para encerrar, aperte Ctrl+C no terminal.
+
+Instalado, ele funciona sem conexão. A única consulta é ao GitHub, uma vez por dia, para saber se saiu versão nova, e [dá para desligar](#versao-nova).
+
+| Opção | O que faz |
+|---|---|
+| `--porta 5000` | Usa outra porta local. O padrão é 2347 |
+| `--nao-abrir` | Só mostra o endereço, sem abrir o navegador |
+| `--atualizar` | Instala a última versão |
+| `--ajuda` | Lista as opções |
 
 ## Perguntas
 
@@ -198,7 +207,7 @@ A câmera precisa separar o desenho do fundo, e amarelo ou verde-claro sobre bra
 </details>
 
 <details>
-<summary><b>O PowerShell diz que a execução de scripts foi desabilitada</b></summary>
+<summary><b>Ao instalar, o PowerShell diz que a execução de scripts foi desabilitada</b></summary>
 <br>
 
 É uma regra do Windows que atinge o `npm`, não o My QR. Abra o Prompt de Comando (`cmd`) e rode o mesmo comando lá, ou escreva `npm.cmd` e `myqr.cmd` no lugar de `npm` e `myqr`.
@@ -225,7 +234,11 @@ Pode. O que você cria é seu, e as fontes incluídas permitem uso comercial. Os
 <summary><b>Onde o My QR guarda as coisas?</b></summary>
 <br>
 
-Na pasta `.myqr`, dentro da sua pasta de usuário: o que você digitou por último, o estilo atual e os que você salvou. Isso inclui a chave Pix e a senha do Wi-Fi, e por isso, no macOS e no Linux, só a sua conta consegue abrir o arquivo. Para guardar em outro lugar, defina a variável de ambiente `MYQR_HOME`.
+No site, na memória do seu navegador, neste aparelho. Nada vai para um servidor, e por isso os estilos não aparecem em outro computador: leve-os com **Compartilhar**, em **Baixar tudo**.
+
+Instalado no computador, na pasta `.myqr`, dentro da sua pasta de usuário. No macOS e no Linux, só a sua conta consegue abrir o arquivo. Para guardar em outro lugar, defina a variável de ambiente `MYQR_HOME`.
+
+Nos dois casos ficam guardados o que você digitou por último, o estilo atual e os que você salvou. Isso inclui a chave Pix e a senha do Wi-Fi: num computador emprestado, limpe os dados do site ao terminar.
 
 </details>
 
@@ -243,6 +256,10 @@ Defina a variável de ambiente `MYQR_SEM_AVISO=1`, e o My QR não faz consulta n
 Problemas, ideias e desenhos novos são bem-vindos nas [issues](https://github.com/ikerbrandao/My-QR/issues). Uma moldura ou uma forma nova é uma função em um arquivo: ela aparece sozinha no editor, e os testes conferem se dá para ler. Traduzir para outro idioma também é um arquivo só. O [CONTRIBUTING.md](CONTRIBUTING.md) mostra o caminho.
 
 Se o My QR livrou você de mais uma assinatura, uma estrela ajuda outras pessoas a encontrá-lo.
+
+## Apoiar
+
+O My QR é grátis e continua assim. Se ele ajudou você, dá para [me pagar um cafezinho](https://usemyqr.pages.dev/#apoie) com um Pix de qualquer valor.
 
 ## Obrigado
 

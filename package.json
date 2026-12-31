@@ -1,7 +1,7 @@
 {
   "name": "myqr",
   "version": "1.3.1",
-  "description": "Gerador de QR code personalizado que roda no seu computador e aponta direto para o link de destino.",
+  "description": "Gerador de QR code personalizado, no site ou no seu computador, que aponta direto para o link de destino.",
   "keywords": [
     "qr-code",
     "qrcode",
@@ -14,7 +14,7 @@
   ],
   "license": "MIT",
   "author": "IkerBrandao",
-  "homepage": "https://github.com/ikerbrandao/My-QR",
+  "homepage": "https://usemyqr.pages.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ikerbrandao/My-QR.git"
@@ -29,6 +29,10 @@
     "bin",
     "src",
     "web",
+    "!web/index.html",
+    "!web/404.html",
+    "!web/_headers",
+    "!web/home",
     "THIRD_PARTY.md"
   ],
   "engines": {

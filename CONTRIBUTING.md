@@ -15,11 +15,16 @@ npm run dev
 npm test
 ```
 
+O endereço que aparece no terminal abre o editor, como para quem instala. A página inicial do site fica em `/index.html` no mesmo endereço.
+
 ## Onde fica cada coisa
 
 | Pasta | O que faz |
 |---|---|
 | `bin`, `src` | O comando `myqr`, o servidor local e a marca no terminal |
+| `web/index.html`, `web/home` | A página inicial do site, com a doação. Não vai no pacote do comando |
+| `web/editor.html` | O editor, o mesmo no site e no comando |
+| `web/js/keep.js` | Onde o trabalho fica guardado: no arquivo do computador ou no navegador |
 | `web/js/content.js`, `web/js/list.js` | O que vai dentro do QR: link, WhatsApp, Pix, Wi-Fi, contato e lista |
 | `web/js/qr` | O desenho: módulos, cantos, molduras, ícones e a cena final |
 | `web/js/render` | A mesma cena em SVG, em canvas (PNG e JPG), em PDF e na folha A4 |
@@ -62,11 +67,11 @@ O português é a própria chave: no código, `t('Exportar')`. Um idioma novo é
 
 ## O que combina com o My QR
 
-O My QR é para quem quer colar um link e sair com um arquivo bonito que funciona. Uma opção nova precisa merecer o lugar na tela, e nada pode mandar dados para fora do computador nem pôr um endereço no meio do caminho. Na dúvida, abra uma issue antes.
+O My QR é para quem quer colar um link e sair com um arquivo bonito que funciona. Uma opção nova precisa merecer o lugar na tela, e nada pode mandar o que a pessoa escreve para fora do aparelho dela nem pôr um endereço no meio do caminho. Na dúvida, abra uma issue antes.
 
 ## Imagens do README
 
-`npm run assets` redesenha as faixas do topo e a parede de exemplos com o próprio My QR. As capturas em inglês ficam em `assets/en`.
+`npm run assets` redesenha as faixas do topo, a parede de exemplos e a capa que aparece ao compartilhar o site, com o próprio My QR. As capturas em inglês ficam em `assets/en`.
 
 ## Fotos dos produtos
 
@@ -80,6 +85,20 @@ python estudio.py embalagem out=../../web/photos res=1400 spp=72
 ```
 
 Sem `res` e `spp`, sai uma prova pequena em segundos. Um produto novo é uma função em `estudio.py` e uma entrada em `PLACES`, em `web/js/places.js`.
+
+## O site
+
+O site é a pasta `web` como ela está, sem build e sem servidor, na [Cloudflare Pages](https://pages.cloudflare.com). Cada merge na `main` publica sozinho, e cada pull request ganha um endereço de teste.
+
+Para montar do zero, crie um projeto do Pages ligado a este repositório, com o campo de build vazio e `web` como pasta de saída. O nome do projeto vira o endereço. Se ele mudar, troque `homepage` no `package.json` e rode `npm test`, que aponta os outros lugares, e `npm run assets`.
+
+Para ver como a Cloudflare entrega, com o `web/_headers` e a página de erro:
+
+```sh
+npx wrangler pages dev web
+```
+
+A chave Pix e o usuário do GitHub Sponsors ficam em `web/home/support.js`. Sem nenhum dos dois, a parte de doação não aparece.
 
 ## Lançar uma versão
 

@@ -12,7 +12,8 @@ const TYPES = {
   '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.wasm': 'application/wasm',
   '.jpg': 'image/jpeg', '.json': 'application/json',
 };
-const CSP = [
+// O site manda a mesma regra, em web/_headers.
+export const CSP = [
   "default-src 'self'", "img-src 'self' data: blob:", "connect-src 'self' data:", "style-src 'self' 'unsafe-inline'",
   "script-src 'self' 'wasm-unsafe-eval'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'",
 ].join('; ');
@@ -29,11 +30,17 @@ async function readData() {
   }
 }
 
-/** A página sai no idioma escolhido no editor ou, na falta dele, no do navegador. */
+// Quem digita myqr já quer o editor. A página inicial é só do site.
+const PAGES = { '/': '/editor.html', '/editor': '/editor.html' };
+
+/**
+ * A página sai no idioma escolhido no editor ou, na falta dele, no do navegador, e com a
+ * marca que diz que há um servidor local para guardar os estilos (web/js/keep.js).
+ */
 async function readPage(file, accept = '') {
   const saved = await readData().then((d) => JSON.parse(d).lang).catch(() => null);
   const lang = pickLang([saved, ...accept.split(',').map((s) => s.trim())]);
-  return (await fs.readFile(file, 'utf8')).replace('<html lang="pt">', `<html lang="${lang}">`);
+  return (await fs.readFile(file, 'utf8')).replace('<html lang="pt">', `<html lang="${lang}" data-local>`);
 }
 
 let writing = Promise.resolve();
@@ -114,7 +121,7 @@ export function createServer({ version = '0', news = null } = {}) {
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { erro: 'método não permitido' });
 
-      const file = path.join(WEB, decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
+      const file = path.join(WEB, decodeURIComponent(PAGES[pathname] || pathname));
       const type = TYPES[path.extname(file)];
       if (!file.startsWith(WEB + path.sep) || !type) return send(404, 'text/plain; charset=utf-8', 'Não encontrado');
       return send(200, type, await (path.extname(file) === '.html' ? readPage(file, req.headers['accept-language']) : fs.readFile(file)));

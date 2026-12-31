@@ -43,7 +43,7 @@ Depois digite `myqr`. É só isso: são 1,5 MB, sem outras dependências.
 
 <br>
 
-Para atualizar, rode `myqr --atualizar`. Seus estilos continuam lá.
+Quando sai uma versão nova, o `myqr` pergunta antes de abrir se você quer atualizar. Escolha **Atualizar agora**, e ele instala e abre já na versão nova. Para atualizar sem esperar a pergunta, rode `myqr --atualizar`. Seus estilos continuam lá.
 
 Para desinstalar, `npm uninstall -g myqr`. Seus estilos ficam na pasta `.myqr`, dentro da sua pasta de usuário, e você pode apagá-la também.
 
@@ -230,7 +230,7 @@ Na pasta `.myqr`, dentro da sua pasta de usuário: o que você digitou por últi
 <summary><b>Como desligo o aviso de versão nova?</b></summary>
 <br>
 
-Defina a variável de ambiente `MYQR_SEM_AVISO=1`, e o My QR não faz consulta nenhuma. Se preferir só adiar, clique em **Agora não**: ele fica uma semana sem tocar no assunto. Nada é instalado sozinho.
+Defina a variável de ambiente `MYQR_SEM_AVISO=1`, e o My QR não faz consulta nenhuma. Se preferir só adiar, escolha **Atualizar mais tarde** no terminal, e ele espera um dia para perguntar de novo. Na página, **Agora não** vale por uma semana. Nada é instalado sem você escolher.
 
 </details>
 

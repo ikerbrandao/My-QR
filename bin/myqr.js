@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
+import { canAsk, choose } from '../src/ask.js';
 import { banner } from '../src/banner.js';
 import { openBrowser } from '../src/open.js';
 import { useSystemLang } from '../src/lang.js';
 import { createServer, dataDir, listen } from '../src/server.js';
-import { checkUpdate, hush, install, packageOf } from '../src/update.js';
+import { checkUpdate, hush, install, isInstalled, needsAdmin, packageOf, reopen, versionOnDisk } from '../src/update.js';
 import { getLang, t } from '../web/js/i18n/index.js';
 
 const { version } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const DEFAULT_PORT = 4747;
+const PATIENCE = 1500; // quanto a abertura espera pelo GitHub, em milissegundos
 
 useSystemLang();
 
@@ -63,6 +66,35 @@ function readArgs() {
   }
 }
 
+/** Instala e conta como foi. Devolve se deu certo. */
+async function update(next) {
+  if (await needsAdmin()) {
+    console.error(`  ${t('Neste computador, instalar pede a senha de administrador. Rode este comando e depois myqr:')}\n\n  sudo npm install -g ${packageOf(next.version)}\n`);
+    process.exit(1);
+  }
+  console.log(`  ${t('Instalando a versão {versao}…', { versao: next.version })}`);
+  const code = await install(packageOf(next.version));
+  if (code) console.error(`\n  ${t('A instalação não terminou. O npm explica o motivo acima.')}`);
+  return !code;
+}
+
+/** Antes de abrir: atualizar agora ou mais tarde? Volta se é para abrir a versão que já está aqui. */
+async function offer(next) {
+  console.log(banner([
+    t('Saiu a versão {versao} do My QR', { versao: next.version }), t('Você está na {versao}.', { versao: version }),
+    t('Leva alguns segundos, e seus estilos continuam lá.'),
+  ]));
+  console.log(`  ${t('O que mudou')}: ${next.url}\n`);
+  const answer = await choose([t('Atualizar agora (recomendado)'), t('Atualizar mais tarde')], t('Escolha com as setas e aperte Enter.'));
+  if (answer === null) process.exit(130);
+  if (answer === 1) return hush({ days: 1 }).catch(() => {});
+  if (!await update(next)) return console.log(`  ${t('Abrindo a versão que você já tem.')}`);
+  if (await versionOnDisk() === next.version) process.exit(await reopen());
+  // O npm instalou em outra pasta: abrir de novo daqui traria a versão antiga.
+  console.log(`\n  ${t('Pronto. Digite myqr para abrir.')}`);
+  return process.exit(0);
+}
+
 const { values, positionals } = readArgs();
 if (values.ajuda || values.help) {
   console.log(HELP);
@@ -85,10 +117,9 @@ if (values.atualizar || values.update) {
     console.log(t('Você já está na última versão, a {versao}.', { versao: version }));
     process.exit(0);
   }
-  console.log(t('Instalando a versão {versao}…', { versao: next.version }));
-  const code = await install(packageOf(next.version));
-  console.log(t(code ? 'A instalação não terminou. O npm explica o motivo acima.' : 'Pronto. Digite myqr para abrir.'));
-  process.exit(code);
+  if (!await update(next)) process.exit(1);
+  console.log(`\n  ${t('Pronto. Digite myqr para abrir.')}`);
+  process.exit(0);
 }
 
 const port = Number(values.porta ?? values.port ?? DEFAULT_PORT);
@@ -135,15 +166,21 @@ async function alreadyRunning() {
 if (await alreadyRunning()) {
   await show(await address(port), t('Ele já estava rodando em outro terminal.'));
 } else {
+  const news = checkUpdate(version).catch(() => null);
+  // Sem internet, ou com ela lenta, o editor abre assim mesmo, e o aviso sai depois numa linha.
+  const next = canAsk() && isInstalled() && await Promise.race([news, sleep(PATIENCE, null, { ref: false })]);
+  if (next) await offer(next);
   const server = createServer({ version, news: { check: () => checkUpdate(version), hush } });
   const used = await listen(server, port).catch((e) => {
     console.error(t('Não consegui abrir uma porta local: {motivo}', { motivo: e.message }));
     process.exit(1);
   });
   await show(await address(used), t('Para encerrar, aperte Ctrl+C.'));
-  checkUpdate(version).then((next) => {
-    if (next) console.log(`  ${t('Saiu a versão {versao}. Para instalar: myqr --atualizar', { versao: next.version })}\n`);
-  }).catch(() => {});
+  if (!next) {
+    news.then((late) => {
+      if (late) console.log(`  ${t('Saiu a versão {versao}. Para instalar: myqr --atualizar', { versao: late.version })}\n`);
+    });
+  }
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.on(signal, () => {
       server.close(() => process.exit(0));

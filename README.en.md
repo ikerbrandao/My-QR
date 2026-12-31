@@ -43,7 +43,7 @@ Then type `myqr`. That is the whole setup: 1.5 MB and no other dependencies.
 
 <br>
 
-To update, run `myqr --update`. Your styles stay where they are.
+When a new version is out, `myqr` asks before opening whether you want to update. Pick **Update now**, and it installs the new version and opens straight into it. To update without waiting for the question, run `myqr --update`. Your styles stay where they are.
 
 To uninstall, `npm uninstall -g myqr`. Your styles are in the `.myqr` folder inside your user folder, which you can delete too.
 
@@ -218,7 +218,7 @@ In the `.myqr` folder inside your user folder: what you typed last, the current 
 <summary><b>How do I turn off the new version notice?</b></summary>
 <br>
 
-Set the environment variable `MYQR_NO_UPDATE=1`, and My QR makes no request at all. To just put it off, click **Not now**: it stays quiet for a week. Nothing is ever installed by itself.
+Set the environment variable `MYQR_NO_UPDATE=1`, and My QR makes no request at all. To just put it off, pick **Update later** in the terminal, and it waits a day before asking again. On the page, **Not now** lasts a week. Nothing is ever installed unless you choose to.
 
 </details>
 

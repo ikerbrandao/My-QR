@@ -25,7 +25,9 @@ npm test
 | `web/js/render` | A mesma cena em SVG, em canvas (PNG e JPG), em PDF e na folha A4 |
 | `web/js/check.js`, `web/js/reading.js` | O teste de leitura e a busca por um ajuste |
 | `web/js/share.js` | O arquivo `.myqr`: o que vai nele e o que é aceito ao abrir |
-| `web/js/places.js` | O cartaz, o cartão e a embalagem da prévia |
+| `web/js/places.js` | A arte do cartaz, do cartão e da embalagem da prévia |
+| `web/js/render/photo.js`, `web/photos` | As fotos dos produtos e a conta que imprime a arte nelas |
+| `web/marca.svg`, `web/icon.svg` | O nome desenhado e o Q, que também é o ícone |
 | `web/js/i18n` | Os idiomas |
 | `web/js/ui`, `web/js/app.js` | A interface |
 | `web/vendor`, `web/fonts` | Bibliotecas e fontes copiadas. Não edite: rode `npm run vendor` |
@@ -65,6 +67,19 @@ O My QR é para quem quer colar um link e sair com um arquivo bonito que funcion
 ## Imagens do README
 
 `npm run assets` redesenha as faixas do topo e a parede de exemplos com o próprio My QR. As capturas em inglês ficam em `assets/en`.
+
+## Fotos dos produtos
+
+O cartaz, o cartão e a embalagem são cenas 3D em `scripts/produtos`. Cada produto é fotografado com papel branco e com papel preto, e o editor calcula o resto. Para mudar a luz, o ângulo ou criar outro produto, você precisa do Python 3.13:
+
+```sh
+pip install bpy numpy pillow
+cd scripts/produtos
+python saco.py saco.npz
+python estudio.py embalagem out=../../web/photos res=1400 spp=72
+```
+
+Sem `res` e `spp`, sai uma prova pequena em segundos. Um produto novo é uma função em `estudio.py` e uma entrada em `PLACES`, em `web/js/places.js`.
 
 ## Lançar uma versão
 

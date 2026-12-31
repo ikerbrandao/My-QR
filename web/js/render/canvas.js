@@ -15,22 +15,12 @@ export function loadImage(src) {
   return images.get(src);
 }
 
-/** Desenha a cena num canvas com `width` pixels de largura. */
-export async function toCanvas(scene, width, { background = null } = {}) {
-  const k = width / scene.w;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(width);
-  canvas.height = Math.round(scene.h * k);
-  const g = canvas.getContext('2d', { willReadFrequently: width < 900 });
-  if (background) {
-    g.fillStyle = background;
-    g.fillRect(0, 0, canvas.width, canvas.height);
-  }
+/** Pinta a cena na origem, com um módulo por unidade. `pics` leva de cada endereço à imagem já carregada. */
+export function paintScene(g, scene, pics) {
   g.imageSmoothingQuality = 'high';
-  g.scale(k, k);
   for (const it of scene.items) {
     if (it.image) {
-      g.drawImage(await loadImage(it.image), it.x, it.y, it.w, it.h);
+      g.drawImage(pics.get(it.image), it.x, it.y, it.w, it.h);
       continue;
     }
     g.beginPath();
@@ -52,6 +42,28 @@ export async function toCanvas(scene, width, { background = null } = {}) {
     }
     g.fill(it.rule === 'nonzero' ? 'nonzero' : 'evenodd');
   }
+}
+
+/** As imagens da cena, prontas para `paintScene`. */
+export async function loadPics(scene) {
+  const list = scene.items.filter((it) => it.image).map((it) => it.image);
+  return new Map(await Promise.all(list.map(async (src) => [src, await loadImage(src)])));
+}
+
+/** Desenha a cena num canvas com `width` pixels de largura. */
+export async function toCanvas(scene, width, { background = null } = {}) {
+  const pics = await loadPics(scene);
+  const k = width / scene.w;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width);
+  canvas.height = Math.round(scene.h * k);
+  const g = canvas.getContext('2d', { willReadFrequently: width < 900 });
+  if (background) {
+    g.fillStyle = background;
+    g.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  g.scale(k, k);
+  paintScene(g, scene, pics);
   return canvas;
 }
 

@@ -1,14 +1,16 @@
-// A marca do My QR no terminal: o canto de um QR code, com dois módulos por caractere.
+// A marca do My QR no terminal: o Q, que é o canto de um QR code com um módulo a mais.
+// Dois módulos por caractere.
 const CORNER = [
-  '.........',
-  '.#######.',
-  '.#.....#.',
-  '.#.###.#.',
-  '.#.###.#.',
-  '.#.###.#.',
-  '.#.....#.',
-  '.#######.',
-  '.........',
+  '..........',
+  '.#######..',
+  '.#.....#..',
+  '.#.###.#..',
+  '.#.###.#..',
+  '.#.###.#..',
+  '.#.....#..',
+  '.########.',
+  '.......##.',
+  '..........',
 ];
 
 /**
@@ -21,12 +23,8 @@ export function banner(lines, stream = process.stdout) {
   const rows = [];
   for (let y = 0; y < CORNER.length; y += 2) {
     const low = CORNER[y + 1];
-    // A última linha é só a margem de baixo, então pinta meia altura.
-    if (!low) rows.push(`\x1b[38;${yellow}m${'▀'.repeat(CORNER[y].length)}\x1b[0m`);
-    else {
-      const cells = [...CORNER[y]].map((c, x) => [' ', '▀', '▄', '█'][(c === '#') + 2 * (low[x] === '#')]).join('');
-      rows.push(`\x1b[38;5;16;48;${yellow}m${cells}\x1b[0m`);
-    }
+    const cells = [...CORNER[y]].map((c, x) => [' ', '▀', '▄', '█'][(c === '#') + 2 * (low[x] === '#')]).join('');
+    rows.push(`\x1b[38;5;16;48;${yellow}m${cells}\x1b[0m`);
   }
   const [title, ...rest] = lines;
   const text = ['', `\x1b[1m${title}\x1b[0m`, ...rest];

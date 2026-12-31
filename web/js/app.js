@@ -13,7 +13,7 @@ import { buildMatrix } from './qr/matrix.js';
 import { move, rrect, toD } from './qr/path.js';
 import { buildScene } from './qr/scene.js';
 import { FONTS } from './qr/text.js';
-import { PLACES, drawPlace, drawSheet } from './places.js';
+import { PLACES, drawPlace, drawSheet, loadPhoto } from './places.js';
 import { findFix, testReading } from './reading.js';
 import { STICKERS, plan, sheets } from './render/sheet.js';
 import { svgBody, toSVG } from './render/svg.js';
@@ -424,8 +424,14 @@ function paintPlace() {
     const show = content.item?.name || content.show || 'seusite.com.br';
     // Não repete no cartaz a frase que já está na moldura.
     const said = usesText(style) && style.frame.text.trim() === call;
-    const { svg: art, cm: width } = drawPlace(view, { scene: light(scene), paper: ground(), accent: style.body.color, big: said ? show : call, small: said ? '' : show });
-    box.innerHTML = art;
+    const { cm: width, print } = drawPlace(view, {
+      scene: light(scene), paper: ground(), accent: style.body.color, back: style.background.transparent ? null : style.background.color,
+      big: said ? show : call, small: said ? '' : show,
+    });
+    if (box.firstChild?.tagName !== 'CANVAS') box.replaceChildren(h('canvas', { role: 'img' }));
+    const wide = Math.min(box.clientWidth, box.clientHeight * 1.25) * devicePixelRatio;
+    print(box.firstChild, Math.min(1400, Math.max(400, Math.ceil(wide / 50) * 50)))
+      .catch(() => toast(t('A foto do produto não carregou. Recarregue a página.')));
     drawn = width;
   }
   const small = drawn < leastCm();
@@ -945,6 +951,9 @@ async function start() {
   if (!content.text) form.focusFirst();
   // A largura das letras só é certa com a fonte carregada.
   document.fonts.load('800 20px Gabarito').then(refresh);
+  addEventListener('resize', () => queue(paintPlace));
+  // As fotos ficam na memória: a prévia em uso abre na hora e continua sem o terminal.
+  setTimeout(() => Object.keys(PLACES).forEach((id) => loadPhoto(id).catch(() => {})), 600);
   if (asked.has('abrir')) fetch('/api/arquivo').then((r) => r.text()).then((s) => s && openShared(s)).catch(() => {});
   lookForNews();
 }

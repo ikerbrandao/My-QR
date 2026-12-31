@@ -423,6 +423,7 @@ export const en = {
 
   // Avisos
   'A fonte da frase não carregou. Recarregue a página.': 'The text font didn’t load. Reload the page.',
+  'A foto do produto não carregou. Recarregue a página.': 'The product photo didn’t load. Reload the page.',
   'O My QR foi fechado no terminal. Você ainda pode baixar, mas os estilos não serão salvos.': 'My QR was closed in the terminal. You can still download, but styles won’t be saved.',
   'O My QR foi fechado no terminal. Rode myqr de novo para trocar o idioma.': 'My QR was closed in the terminal. Run myqr again to switch languages.',
   'Não consegui abrir seus estilos salvos. Rode myqr de novo no terminal.': 'I couldn’t open your saved styles. Run myqr again in the terminal.',

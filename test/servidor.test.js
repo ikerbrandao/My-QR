@@ -4,8 +4,10 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { canAsk, choose } from '../src/ask.js';
 import { banner } from '../src/banner.js';
 import { createServer, listen } from '../src/server.js';
 import { checkUpdate, hush, isNewer } from '../src/update.js';
@@ -116,12 +118,36 @@ test('versão nova: pergunta uma vez por dia, cala por uma semana e aguenta a fa
   assert.equal(await at(2, answer('v1.1.0')), null, 'lembra da resposta de hoje');
   assert.equal(asked, 1);
   assert.deepEqual(await at(2 * day, answer('v1.1.0')), { version: '1.1.0', url: 'https://github.com/ikerbrandao/My-QR/releases/tag/v1.1.0' });
-  await hush(2 * day);
+  await hush({ now: 2 * day });
   assert.equal(await at(4 * day, answer('v1.1.0')), null);
   assert.equal((await at(5 * day + 1, answer('v1.2.0'))).version, '1.2.0', 'uma versão ainda mais nova fala');
   assert.equal((await at(10 * day, answer('v1.1.0'))).version, '1.1.0');
+  await hush({ days: 1, now: 10 * day });
+  assert.equal(await at(11 * day - 1, answer('v1.1.0')), null, '"mais tarde" espera um dia');
+  assert.equal((await at(11 * day, answer('v1.1.0'))).version, '1.1.0', 'e pergunta de novo');
   assert.equal(await at(20 * day, answer('v9.9.9; rm -rf')), null);
   await assert.rejects(checkUpdate('1.0.0', { fresh: true, get: async () => { throw new Error('sem rede'); } }));
+});
+
+test('atualizar agora ou mais tarde: agora já vem marcado, e as teclas de sempre funcionam', async () => {
+  const press = async (...keys) => {
+    const raw = [];
+    const input = Object.assign(new PassThrough(), { isTTY: true, setRawMode: (on) => raw.push(on) });
+    const output = Object.assign(new PassThrough(), { isTTY: true });
+    const answer = choose(['Agora', 'Mais tarde'], 'Enter', { input, output });
+    for (const k of keys) input.write(k);
+    const got = await answer;
+    assert.deepEqual(raw, [true, false], 'devolve o terminal como estava');
+    assert.match(String(output.read()), /› 1\. Agora\n {4}2\. Mais tarde\n/);
+    return got;
+  };
+  assert.equal(await press('\r'), 0);
+  assert.equal(await press('\x1b[B', '\r'), 1);
+  assert.equal(await press('\x1b[B', '\x1b[A', '\r'), 0);
+  assert.equal(await press('x', '9', '2', '\r'), 1);
+  assert.equal(await press('\x1b'), 1);
+  assert.equal(await press('\x03'), null);
+  assert.ok(!canAsk({ input: { isTTY: true }, output: {} }) && !canAsk({ input: {}, output: { isTTY: true } }));
 });
 
 test('só o dono da conta lê os dados', { skip: process.platform === 'win32' }, async () => {

@@ -43,7 +43,7 @@ const cast = [
   model('feira').style,
   model('cinema').style,
 ];
-const STAY = 0.8; // segundos de cada estilo
+const STAY = 1.2; // segundos de cada estilo
 const scenes = [];
 for (const s of cast) scenes.push(await draw(s));
 

@@ -61,7 +61,8 @@ body p { text-wrap: pretty; }
 .amounts input:checked + span { background: var(--mark); }
 .amounts input:focus-visible + span { box-shadow: inset 0 0 0 4px var(--ink); }
 .support-ways .cta { width: 100%; }
-.support-else { display: grid; gap: 6px; }
+.cta.second { background: none; color: var(--ink); }
+.cta.second:hover { background: #fff; }
 .support a:not(.cta), .foot a { color: inherit; font-weight: 500; text-underline-offset: 3px; }
 .support a:hover, .foot a:hover { text-decoration-thickness: 2px; }
 .cup svg { display: block; width: 100%; max-width: 560px; max-height: 76svh; aspect-ratio: 1; }

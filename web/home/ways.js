@@ -42,17 +42,16 @@ function pixWay() {
   return [
     h('fieldset', { class: 'amounts' }, h('legend', { class: 'sr' }, t('Valor do Pix')), ...AMOUNTS.map(pick)),
     h('button', { type: 'button', class: 'cta', onclick: copy }, icon('copy'), t('Copiar código Pix')), code,
-    h('p', {}, t('Ou aponte a câmera do app do banco para a xícara. O Pix vai para {nome}.', { nome: PIX.name })),
+    h('p', {}, t('Ou aponte a câmera do app do banco para a xícara. O Pix vai para {nome}.', { nome: PIX.name.replaceAll(' ', '\u00a0') })),
   ];
 }
 
 export function showWays() {
-  const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
+  const link = (href, text, props) => h('a', { href, target: '_blank', rel: 'noopener', ...props }, text);
   $('.support-ways').append(
     ...(PIX.key ? pixWay() : []),
-    h('p', { class: 'support-else' },
-      SPONSORS && link(`https://github.com/sponsors/${SPONSORS}`, t('Apoiar de fora do Brasil, pelo GitHub')),
-      link('https://github.com/ikerbrandao/My-QR', t('Sem grana agora? Uma estrela no GitHub também ajuda'))),
+    SPONSORS && link(`https://github.com/sponsors/${SPONSORS}`, t('Apoiar de fora do Brasil, pelo GitHub'), { class: PIX.key ? 'cta second' : 'cta' }),
+    h('p', {}, link('https://github.com/ikerbrandao/My-QR', t('Sem grana agora? Uma estrela no GitHub também ajuda'))),
   );
   if (!PIX.key) $('.cup').hidden = true;
 }

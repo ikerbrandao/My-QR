@@ -61,5 +61,5 @@ test('escolhe o primeiro idioma conhecido', () => {
   assert.equal(t('Baixado: {arquivo}', { arquivo: 'a.png' }), 'Downloaded: a.png');
   assert.equal(t('texto que não existe'), 'texto que não existe');
   setLang('pt');
-  assert.equal(t('Baixar'), 'Baixar');
+  assert.equal(t('Exportar'), 'Exportar');
 });

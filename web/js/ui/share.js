@@ -2,6 +2,7 @@
 import { t } from '../i18n/index.js';
 import { toggle } from './controls.js';
 import { h, icon } from './dom.js';
+import { popup } from './popup.js';
 
 /**
  * Botão com a janela dele. `now()` diz o que está na tela: { name, takes, saved }.
@@ -26,18 +27,13 @@ export function shareButton({ now, sendStyle, sendAll, pickFile }) {
       h('h2', {}, t('Recebeu um arquivo?')),
       h('p', {}, t('Solte em qualquer lugar desta página.')),
       h('button', { type: 'button', class: 'btn', onclick: () => done(pickFile) }, t('Abrir arquivo'))));
-  const button = h('button', { type: 'button', class: 'btn', popovertarget: 'share', title: t('Compartilhar') }, icon('share'), h('span', {}, t('Compartilhar')));
-  box.addEventListener('beforetoggle', (e) => {
-    if (e.newState !== 'open') return;
-    const a = button.getBoundingClientRect();
-    box.style.setProperty('--top', `${a.bottom + 8}px`);
-    box.style.setProperty('--right', `${document.documentElement.clientWidth - a.right}px`);
+  const button = h('button', { type: 'button', class: 'btn', title: t('Compartilhar') }, icon('share'), h('span', {}, t('Compartilhar')));
+  popup(button, box, () => {
     const n = now();
     name.value = n.name;
     takes.textContent = t('Leva o QR code como está, com {o_que}. Neste computador não precisa: o My QR já guarda tudo sozinho.', { o_que: t(n.takes) });
     saved.hidden = !n.saved;
     saved.sync();
   });
-  document.body.append(box);
   return button;
 }

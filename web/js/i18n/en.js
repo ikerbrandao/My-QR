@@ -387,7 +387,7 @@ export const en = {
   'Os cantos estão difíceis de reconhecer.': 'The corners are hard to recognize.',
 
   // Baixar
-  'Baixar': 'Download',
+  'Exportar': 'Export',
   'Formato': 'Format',
   'PNG': 'PNG',
   'SVG': 'SVG',

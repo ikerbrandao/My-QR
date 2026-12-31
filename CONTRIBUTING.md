@@ -52,7 +52,7 @@ Modelos prontos ficam em `web/js/style.js` e precisam ser lidos dentro de todas 
 
 ## Traduzir
 
-O português é a própria chave: no código, `t('Baixar')`. Um idioma novo é um arquivo como `web/js/i18n/en.js` e uma linha em cada lista de `web/js/i18n/index.js`. Se você criar um texto e esquecer a tradução, `npm test` diz qual falta.
+O português é a própria chave: no código, `t('Exportar')`. Um idioma novo é um arquivo como `web/js/i18n/en.js` e uma linha em cada lista de `web/js/i18n/index.js`. Se você criar um texto e esquecer a tradução, `npm test` diz qual falta.
 
 *To add a language, copy `web/js/i18n/en.js`, translate the values and register it in `web/js/i18n/index.js`.*
 

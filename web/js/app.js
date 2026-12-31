@@ -25,6 +25,7 @@ import { colorField, setColorSources } from './ui/colorpicker.js';
 import { block, group, segmented, slider, tabBar, textField, tiles, toggle } from './ui/controls.js';
 import { h, icon } from './ui/dom.js';
 import { askForm } from './ui/goal.js';
+import { popup } from './ui/popup.js';
 import { shareButton } from './ui/share.js';
 import { zip } from './zip.js';
 
@@ -452,7 +453,7 @@ function buildViews() {
     h('button', { type: 'button', class: 'btn-icon', title: t('Anterior'), 'aria-label': t('Anterior'), onclick: () => step(-1) }, '‹'), where,
     h('button', { type: 'button', class: 'btn-icon', title: t('Próximo'), 'aria-label': t('Próximo'), onclick: () => step(1) }, '›'));
   const el = $('.views');
-  el.append(pick, h('p', { class: 'view-note' }), walk);
+  el.append(pick, walk, h('p', { class: 'view-note' }));
   el.sync = () => {
     pick.sync();
     // A folha só faz sentido para quem vai baixar uma.
@@ -521,14 +522,19 @@ function showShots(views = []) {
   }));
 }
 
+/** Enquanto a tela mostra só o exemplo: o que fazer para ter o seu. */
+function whatIsMissing() {
+  if (content.missing) return content.error;
+  if (content.error) return t('Corrija o que está em destaque para gerar o seu.');
+  return t(state.kind === 'lista' ? 'Cole os links para gerar os seus.' : 'Cole o link para gerar o seu.');
+}
+
 async function judge() {
   const id = ++testId;
   const current = () => id === testId;
   if (!content.text || !scene) showShots();
   if (!content.text) {
-    const next = content.missing ? content.error : content.error ? t('Corrija o que está em destaque para gerar o seu.')
-      : t(state.kind === 'lista' ? 'Cole os links para gerar os seus.' : 'Cole o link para gerar o seu.');
-    return showVerdict('vazio', [h('strong', {}, `${t('Este é só um exemplo.')} `), next]);
+    return showVerdict('vazio', [h('strong', {}, `${t('Este é só um exemplo.')} `), whatIsMissing()]);
   }
   if (!scene) return showVerdict('falha', [h('strong', {}, `${t('Conteúdo longo demais.')} `), t('Um QR code guarda até uns 2.900 caracteres.')]);
   const style = styleNow();
@@ -568,11 +574,15 @@ function buildOut() {
   });
   outUI.size = pick('Largura em pixels', SIZES.map((s) => ({ id: s, label: String(s) })), () => state.output.size, (size) => setOutput({ size }));
   outUI.sticker = pick('Largura em centímetros', STICKERS.map((s) => ({ id: s, label: String(s) })), () => state.output.sticker, (sticker) => setOutput({ sticker }));
-  outUI.hint = h('p', { class: 'out-hint' });
-  outUI.copy = h('button', { type: 'button', class: 'btn btn-copy', title: t('Copiar imagem'), 'aria-label': t('Copiar imagem'), onclick: copyImage }, icon('copy'), t('Copiar imagem'));
+  outUI.hint = h('p', { class: 'export-hint' });
+  outUI.copy = h('button', { type: 'button', class: 'btn', onclick: copyImage }, t('Copiar imagem'));
   outUI.stop = h('button', { type: 'button', class: 'btn', onclick: () => { making.stop = true; } }, t('Parar'));
-  outUI.save = h('button', { type: 'button', class: 'btn-main', onclick: saveFile }, icon('download'), h('span'));
-  $('.out').append(outUI.format, outUI.size, outUI.sticker, h('div', { class: 'out-actions' }, outUI.copy, outUI.stop, outUI.save), outUI.hint);
+  outUI.save = h('button', { type: 'button', class: 'btn-main', onclick: saveFile });
+  outUI.box = h('div', { class: 'export', id: 'export', popover: 'auto', role: 'dialog', 'aria-label': t('Exportar') },
+    outUI.format, outUI.size, outUI.sticker, outUI.hint, h('div', { class: 'export-actions' }, outUI.copy, outUI.stop, outUI.save));
+  outUI.open = h('button', { type: 'button', class: 'btn-main' }, icon('download'), h('span'));
+  popup(outUI.open, outUI.box);
+  $('.export-open').append(outUI.open);
 }
 
 function outHint(f, size) {
@@ -597,11 +607,14 @@ function syncOut() {
   outUI.format.sync();
   outUI.size.sync();
   outUI.sticker.sync();
-  outUI.size.hidden = !f.raster;
+  // Fora de uso, a largura fica apagada em vez de sumir: a janela não muda de tamanho sob o cursor.
+  outUI.size.hidden = Boolean(f.sheet);
+  outUI.size.disabled = !f.raster;
   outUI.sticker.hidden = !f.sheet;
-  outUI.hint.textContent = outHint(f, size);
+  outUI.hint.textContent = content.text ? outHint(f, size) : whatIsMissing();
   const count = content.items?.length || 1;
-  outUI.save.lastChild.textContent = f.sheet ? t('Baixar folha') : count > 1 ? t('Baixar {n} em {formato}', { n: count, formato: f.label }) : t('Baixar {formato}', { formato: f.label });
+  outUI.open.lastChild.textContent = making?.says || t('Exportar');
+  outUI.save.textContent = making?.says || (f.sheet ? t('Baixar folha') : count > 1 ? t('Baixar {n} em {formato}', { n: count, formato: f.label }) : t('Baixar {formato}', { formato: f.label }));
   outUI.save.disabled = outUI.copy.disabled = !content.text || !scene || Boolean(making);
   outUI.copy.hidden = Boolean(making);
   outUI.stop.hidden = !making;
@@ -624,6 +637,7 @@ async function saveFile() {
     // O título fica no arquivo SVG. Senha de Wi-Fi e chave Pix não vão nele.
     const title = many || content.text.startsWith('http') ? content.text : content.says;
     download(FORMATS[format].sheet ? await exportSheet(sheetScenes(), sticker) : await exportFile(await freshScene(), format, size, title), name);
+    outUI.box.hidePopover();
     toast(t('Baixado: {arquivo}', { arquivo: name }));
   } catch (e) {
     toast(t('Não deu para gerar o arquivo. {motivo}', { motivo: e.message }));
@@ -642,7 +656,8 @@ async function saveMany(items, format, size) {
   const weak = [];
   try {
     for (const [i, item] of items.entries()) {
-      outUI.save.lastChild.textContent = t('Gerando {i} de {n}', { i: i + 1, n: items.length });
+      job.says = t('Gerando {i} de {n}', { i: i + 1, n: items.length });
+      outUI.save.textContent = outUI.open.lastChild.textContent = job.says;
       await new Promise((ok) => { setTimeout(ok); });
       if (job.stop) return toast(t('Parado. Nada foi baixado.'));
       const own = styleFor(item, style);
@@ -652,6 +667,7 @@ async function saveMany(items, format, size) {
     }
     const name = `qr-${t('lista')}.zip`;
     download(await zip(files), name);
+    outUI.box.hidePopover();
     if (!weak.length) toast(t('Baixado: {arquivo}, com {n} QR codes. Todos passaram no teste de leitura.', { arquivo: name, n: files.length }));
     else toast(t('Baixado: {arquivo}. Confira com o celular antes de usar: {nomes}.', { arquivo: name, nomes: weak.length > 4 ? `${weak.slice(0, 4).join(', ')}… (${weak.length})` : weak.join(', ') }), { label: t('Entendi'), run: () => {} });
   } finally {
@@ -664,6 +680,7 @@ async function copyImage() {
     // O Safari exige a promessa dentro do ClipboardItem.
     const blob = freshScene().then((s) => exportFile(s, 'png', 1000));
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    outUI.box.hidePopover();
     toast(t('Imagem copiada'));
   } catch {
     toast(t('O navegador não deixou copiar. Use o botão de baixar.'));
@@ -838,7 +855,7 @@ function bindPage() {
   addEventListener('dragenter', (e) => {
     if (!dragging(e)) return;
     drop.hidden = false;
-    $('#share').hidePopover();
+    for (const box of document.querySelectorAll(':popover-open')) box.hidePopover();
   });
   addEventListener('dragover', (e) => { if (dragging(e)) e.preventDefault(); });
   drop.addEventListener('dragleave', () => { drop.hidden = true; });

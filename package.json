@@ -1,6 +1,6 @@
 {
   "name": "myqr",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Gerador de QR code personalizado que roda no seu computador e aponta direto para o link de destino.",
   "keywords": [
     "qr-code",
